@@ -1,0 +1,40 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.output/
+.wxt/
+apps/extension/.wxt/
+apps/extension/.output/
+.turbo/
+*.tsbuildinfo
+
+# 本地隔离数据库与 Wrangler 状态，禁止提交真实库文件
+.wrangler/
+.mf/
+apps/worker/.wrangler/
+apps/worker/.data/
+apps/worker/.wrangler/
+
+# 本地秘密与环境文件。示例文件可以入库，真实密钥不行
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+apps/worker/.dev.vars
+apps/extension/.env
+apps/extension/.env.*
+
+# 测试与浏览器产物
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# 编辑器与系统
+.DS_Store
+.idea/
+.vscode/
+*.log

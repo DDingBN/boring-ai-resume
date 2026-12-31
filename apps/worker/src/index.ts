@@ -1,0 +1,153 @@
+import { Hono } from "hono";
+import { authenticate, createLocalSessionCookie } from "./auth";
+import type { Env } from "./env";
+import { jsonData, jsonError, type AppContext } from "./http";
+import { isAllowedOrigin } from "./origin";
+import { getProfile, saveProfile } from "./services/profile";
+import { getJob, listJobs, patchJob, saveJob } from "./services/jobs";
+
+const app = new Hono<{ Bindings: Env; Variables: { requestId: string; ownerEmail: string } }>();
+
+app.use("*", async (c, next) => {
+  c.set("requestId", crypto.randomUUID());
+  await next();
+});
+
+app.onError((error, c) => {
+  console.error(JSON.stringify({ requestId: c.get("requestId"), result: "error" }));
+  return jsonError(c as AppContext, 500, "internal_error", "服务暂时不可用");
+});
+
+app.get("/api/session", async (c) => {
+  const auth = await authenticate(c.req.raw, c.env);
+  if (!auth.ok) {
+    return jsonError(c, auth.status, auth.code, auth.message);
+  }
+  return jsonData(c, { email: auth.email });
+});
+
+app.post("/api/auth/local", async (c) => {
+  // 本地登录替身只有显式 AUTH_MODE=local 时可用，生产配置下直接拒绝。
+  if ((c.env.AUTH_MODE ?? "access") !== "local") {
+    return jsonError(c, 401, "unauthorized", "当前环境不允许本地登录");
+  }
+  if (!isAllowedOrigin(c.req.raw, c.env)) {
+    return jsonError(c, 403, "forbidden", "请求来源不被允许");
+  }
+  const body = await c.req.json().catch(() => null);
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  // 按具体原因提示，避免空邮箱、格式错误和无权限都显示同一句话。
+  if (!email) {
+    return jsonError(c, 400, "invalid_input", "请输入邮箱");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonError(c, 400, "invalid_input", "邮箱格式不正确");
+  }
+  if (!c.env.OWNER_EMAIL || email.toLowerCase() !== c.env.OWNER_EMAIL.toLowerCase()) {
+    return jsonError(c, 403, "forbidden", "该账号无权访问此工作台");
+  }
+  const cookie = await createLocalSessionCookie(email, c.env);
+  c.header("Set-Cookie", cookie);
+  return jsonData(c, { email });
+});
+
+app.post("/api/auth/logout", async (c) => {
+  c.header("Set-Cookie", "bar_local_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+  return jsonData(c, { ok: true });
+});
+
+app.use("/api/*", async (c, next) => {
+  if (c.req.path === "/api/session" || c.req.path === "/api/auth/local" || c.req.path === "/api/auth/logout") {
+    await next();
+    return;
+  }
+  if (!isAllowedOrigin(c.req.raw, c.env)) {
+    return jsonError(c, 403, "forbidden", "请求来源不被允许");
+  }
+  const auth = await authenticate(c.req.raw, c.env);
+  if (!auth.ok) {
+    return jsonError(c, auth.status, auth.code, auth.message);
+  }
+  c.set("ownerEmail", auth.email);
+  await next();
+});
+
+app.get("/api/profile", async (c) => jsonData(c, await getProfile(c.env.DB)));
+
+app.put("/api/profile", async (c) => {
+  const result = await saveProfile(c.env.DB, await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.profile);
+});
+
+app.get("/api/jobs", async (c) => jsonData(c, await listJobs(c.env.DB, c.req.query("q"))));
+
+app.post("/api/jobs", async (c) => {
+  // 收藏只写数据库。这里故意不引入模型客户端，保证调用次数为 0。
+  const result = await saveJob(c.env.DB, await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.result);
+});
+
+app.get("/api/jobs/:id", async (c) => {
+  const job = await getJob(c.env.DB, c.req.param("id"));
+  if (!job) {
+    return jsonError(c, 404, "not_found", "岗位不存在");
+  }
+  return jsonData(c, job);
+});
+
+app.patch("/api/jobs/:id", async (c) => {
+  const result = await patchJob(c.env.DB, c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.job);
+});
+
+app.all("/api/*", (c) => jsonError(c, 404, "not_found", "接口不存在"));
+
+app.get("*", async (c) => {
+  const path = new URL(c.req.url).pathname;
+  // 登录页和它的静态资源必须能在未登录时打开，否则无法进入工作台。
+  const isPublicAsset = path === "/login" || path.startsWith("/assets/");
+  if (!isPublicAsset) {
+    const auth = await authenticate(c.req.raw, c.env);
+    if (!auth.ok) {
+      if (c.env.ASSETS) {
+        return c.redirect("/login");
+      }
+      return jsonError(c, auth.status, auth.code, auth.message);
+    }
+  }
+  return serveWorkbenchPage(c, path);
+});
+
+const SPA_SHELL =
+  "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\" /><title>求职助手</title></head><body><div id=\"app\"></div></body></html>";
+
+async function serveWorkbenchPage(c: AppContext, path: string) {
+  if (!c.env.ASSETS) {
+    return c.html(SPA_SHELL);
+  }
+  const assetResponse = await c.env.ASSETS.fetch(c.req.raw);
+  if (assetResponse.status !== 404) {
+    return assetResponse;
+  }
+  // 打包后的 JS/CSS 找不到时保持 404。页面路由则回退到工作台外壳，
+  // 这样即使还没执行前端 build，/login 也不会变成空白 404。
+  if (path.startsWith("/assets/")) {
+    return assetResponse;
+  }
+  const indexResponse = await c.env.ASSETS.fetch(new Request(new URL("/index.html", c.req.url)));
+  if (indexResponse.ok) {
+    return indexResponse;
+  }
+  return c.html(SPA_SHELL);
+}
+
+export default app;
