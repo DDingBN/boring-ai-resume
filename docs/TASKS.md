@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M2 开发完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
 | 当前任务 | M2 收尾完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
-| 最近一次验证 | Node 22 下未 build 的 `pnpm test`（88）、`pnpm typecheck`、`pnpm build`、`pnpm test:e2e`（12）通过。远程 CI 在 `5ea6bbf` 通过 |
+| 最近一次验证 | Node 22 下未 build 的 `pnpm test`（88）、`pnpm typecheck`、`pnpm build`、`pnpm test:e2e`（12）通过。`5ea6bbf` 的远程 CI 通过。`28e61c7` 的 E2E 因并行用例共用岗位库失败，去重断言已改为只核对本用例岗位 |
 | 下一个能体验的结果 | 不上传项目 MD 也能导入旧简历、改一行、保存、刷新并预览打印 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。真实模型与打印 PDF 仍未联调 |
 
@@ -148,7 +148,7 @@
 | Chrome / BOSS 直聘 | 现场点击已打开岗位，校对、保存、重开，不自动投递 | 未验证 |
 | Notion | 经授权的测试页面核对字段与重试，保留手写内容 | 未验证 |
 | 浏览器打印 | 查看实际中文 PDF，检查长段落、分页及无审核标记 | 部分通过：本地预览和占位符拦截已测。真实系统打印对话框与 PDF 分页未人工验收 |
-| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `36bd246` 失败后已修复。组件库切换后 `5ea6bbf` 的 GitHub Actions `CI / check` 通过 |
+| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `5ea6bbf` 通过。`28e61c7` 的 E2E 去重计数受并行写入影响失败，修复后待本轮 CI |
 
 ### 工作记录模板
 
