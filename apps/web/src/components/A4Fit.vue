@@ -63,10 +63,13 @@ function resetForPrint() {
 <style scoped>
 .a4-fit {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
 }
 .a4-fit-inner {
   width: 210mm;
+  max-width: none;
 }
 @media print {
   .a4-fit {

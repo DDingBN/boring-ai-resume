@@ -1,5 +1,5 @@
 <template>
-  <section class="grid gap-4">
+  <section class="grid min-w-0 max-w-full gap-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="text-[27px] font-semibold">岗位库</h1>

@@ -1,21 +1,21 @@
 <template>
-  <section class="card detail-panel min-w-0 p-5" data-testid="job-detail">
+  <section class="card detail-panel min-w-0 max-w-full overflow-x-hidden p-5" data-testid="job-detail">
     <Button variant="ghost" class="no-print mb-2 w-fit px-0 min-[761px]:hidden" data-testid="back-to-list" @click="emit('back')">
       返回列表
     </Button>
     <Alert v-if="error" variant="error">{{ error }}</Alert>
     <template v-else-if="job">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div class="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
           <h2 class="text-xl font-semibold leading-snug break-words">{{ job.company }} · {{ job.title }}</h2>
-          <p class="mt-1 text-sm text-[var(--muted)]">
+          <p class="mt-1 text-sm text-[var(--muted)] break-words">
             来源：{{ sourceLabel(job.source) }}　最近保存：{{ formatLocalTime(job.updatedAt) }}
             <span v-if="job.salary">　{{ job.salary }}</span>
             <span v-if="job.city">　{{ job.city }}</span>
           </p>
-          <p v-if="job.sourceUrl" class="text-sm">
+          <p v-if="job.sourceUrl" class="text-sm break-all">
             原链接：
-            <a :href="job.sourceUrl" target="_blank" rel="noreferrer" class="underline">{{ job.sourceUrl }}</a>
+            <a :href="job.sourceUrl" target="_blank" rel="noreferrer" class="underline break-all">{{ job.sourceUrl }}</a>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -48,11 +48,11 @@
       </p>
 
       <div class="detail-grid">
-        <div>
-          <section class="no-print mb-5 grid gap-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold">岗位摘要 <span class="font-normal text-[var(--muted)]">· 只提炼 JD，不评分</span></h3>
-              <div class="flex flex-wrap gap-2">
+        <div class="min-w-0">
+          <section class="no-print mb-5 grid min-w-0 gap-3">
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <h3 class="min-w-0 text-sm font-semibold break-words">岗位摘要 <span class="font-normal text-[var(--muted)]">· 只提炼 JD，不评分</span></h3>
+              <div class="flex min-w-0 flex-wrap gap-2">
                 <Button data-testid="analyze-jd" :loading="analyzing" @click="analyze">{{ job.analysis ? "重新分析" : "分析 JD" }}</Button>
                 <Button variant="outline" data-testid="open-jd-edit" @click="openJdEditor">编辑 JD</Button>
               </div>
@@ -77,16 +77,16 @@
                 </ul>
               </div>
             </div>
-            <details class="rounded-xl border border-[var(--line)] bg-[#fbfcfd] p-3">
+            <details class="min-w-0 rounded-xl border border-[var(--line)] bg-[#fbfcfd] p-3">
               <summary class="cursor-pointer text-sm font-semibold">JD 原文</summary>
-              <pre class="mt-2 whitespace-pre-wrap text-sm leading-7">{{ job.jdText }}</pre>
+              <pre class="mt-2 whitespace-pre-wrap break-words text-sm leading-7">{{ job.jdText }}</pre>
             </details>
           </section>
 
           <section v-if="job.analysis && !job.analysisStale && !draft" class="no-print mb-5 grid gap-3">
             <h3 class="text-lg font-semibold">选择母版并定制</h3>
             <p v-if="resumes.length === 0" class="text-sm text-neutral-600">还没有母版。请先到「我的简历」导入或生成一份。</p>
-            <select v-else v-model="resumeId" data-testid="resume-select" class="h-9 rounded-md border border-[var(--line)] px-3 text-sm">
+            <select v-else v-model="resumeId" data-testid="resume-select" class="h-9 max-w-full rounded-md border border-[var(--line)] px-3 text-sm">
               <option v-for="item in resumes" :key="item.id" :value="item.id">{{ item.name }}{{ item.isDefault ? "（默认）" : "" }}</option>
             </select>
             <Button data-testid="start-tailor" class="w-full md:w-fit" :disabled="!resumeId || tailoring" :loading="tailoring" @click="startTailor">
@@ -127,7 +127,7 @@
           </section>
         </div>
 
-        <aside class="a4-col">
+        <aside class="a4-col min-w-0 max-w-full">
           <A4Fit v-if="previewResume">
             <A4Preview :resume="previewResume" />
           </A4Fit>
@@ -566,13 +566,16 @@ watch(
 }
 .detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 302px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 302px);
   gap: 18px;
   align-items: start;
+  min-width: 0;
 }
 .a4-col {
   position: sticky;
   top: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 .status-pill {
   border-radius: 99px;
@@ -584,11 +587,22 @@ watch(
 }
 @media (max-width: 1180px) {
   .detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .a4-col {
     position: static;
-    max-width: 420px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .flow {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+  .flow li {
+    white-space: nowrap;
   }
 }
 </style>

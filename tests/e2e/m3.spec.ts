@@ -126,6 +126,35 @@ test("375px job detail shows title and status on the first screen while onboardi
   await expect(page.getByTestId("job-flow")).toBeVisible();
 });
 
+test("375px analyzed job detail keeps the fifth step visible and does not overflow horizontally", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("窄屏分析科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
+  await page.getByTestId("job-url").fill("https://example.com/jobs/very-long-source-link-for-mobile-overflow-check");
+  await page.getByTestId("save-job").click();
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("jd-analysis")).toBeVisible();
+  await expect(page.getByTestId("open-jd-edit")).toBeVisible();
+  const appliedStep = page.getByTestId("job-flow").getByText("已投递");
+  await expect(appliedStep).toBeVisible();
+  const stepBox = await appliedStep.boundingBox();
+  expect(stepBox).toBeTruthy();
+  expect(stepBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect((stepBox?.x ?? 9999) + (stepBox?.width ?? 0)).toBeLessThanOrEqual(375);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByTestId("open-jd-edit").click();
+  await page.getByTestId("job-detail-jd").fill("负责 Vue3 页面开发，了解 SSE，并支持移动端。");
+  await page.getByTestId("confirm-jd-update").click();
+  await expect(page.getByTestId("analysis-stale")).toBeVisible();
+  const staleOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(staleOverflow).toBeLessThanOrEqual(0);
+});
+
 test("desktop master-detail, status filters and no console errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
