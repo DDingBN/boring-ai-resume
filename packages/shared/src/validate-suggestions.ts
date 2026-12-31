@@ -16,12 +16,16 @@ function allSourceText(input: SuggestionCheck): string {
   return [input.resume.summary, ...input.sources.map((source) => source.text)].join("\n");
 }
 
-function changeText(change: StoredSuggestion["change"]): string {
+function changeText(change: StoredSuggestion["change"], resume?: SuggestionCheck["resume"]): string {
   if (change.op === "rewrite") return change.after;
   if (change.op === "replaceProject") {
     return [change.project.title, change.project.role, ...change.project.bullets.map((item) => item.text)].join("\n");
   }
-  return change.ids.join(",");
+  // 排序建议对照的是被调整的项目内容，不是槽位 ID。
+  return (resume?.projects ?? [])
+    .filter((project) => change.ids.includes(project.id))
+    .map((project) => [project.title, ...project.bullets.map((item) => item.text)].join("\n"))
+    .join("\n");
 }
 
 function inventedMetric(text: string, allowed: string): boolean {
@@ -73,20 +77,25 @@ function rejectReason(raw: unknown, input: SuggestionCheck): string | null {
     if (!source) return "来源不在已确认材料中";
     if (!source.text.includes(item.quote)) return "摘录不是来源原文";
   }
-  if (!suggestion.evidence.some((item) => quoteSupportsChange(item.quote, changeText(suggestion.change)))) {
+  const currentChangeText = changeText(suggestion.change, input.resume);
+  // 排序不改写句子，摘录只需来自已确认材料，用来说明为何调整这些项目。
+  if (
+    suggestion.change.op !== "orderProjects" &&
+    !suggestion.evidence.some((item) => quoteSupportsChange(item.quote, currentChangeText))
+  ) {
     return "摘录与改写内容不相关";
   }
 
-  const text = `${changeText(suggestion.change)}\n${suggestion.reason}`;
+  const text = `${currentChangeText}\n${suggestion.reason}`;
   if (SCORE_RE.test(text)) return "建议里出现了评分或追问";
-  if (inventedMetric(changeText(suggestion.change), allowedText)) return "出现了材料中没有的数字";
-  if (UPGRADE_RE.test(changeText(suggestion.change)) && !UPGRADE_RE.test(allowedText)) {
+  if (inventedMetric(currentChangeText, allowedText)) return "出现了材料中没有的数字";
+  if (UPGRADE_RE.test(currentChangeText) && !UPGRADE_RE.test(allowedText)) {
     return "职责被升级到材料没有的程度";
   }
-  if (/SSE/.test(changeText(suggestion.change)) && /未参与 SSE/.test(allowedText) && !/本人.{0,12}SSE/.test(allowedText)) {
+  if (/SSE/.test(currentChangeText) && /未参与 SSE/.test(allowedText) && !/本人.{0,12}SSE/.test(allowedText)) {
     return "不能根据 JD 补写未参与的 SSE 经历";
   }
-  if (LAUNCH_RE.test(changeText(suggestion.change)) && /尚未上线|仅完成设计|完成方案设计/.test(allowedText)) {
+  if (LAUNCH_RE.test(currentChangeText) && /尚未上线|仅完成设计|完成方案设计/.test(allowedText)) {
     return "不能把设计中的事项写成已上线";
   }
 

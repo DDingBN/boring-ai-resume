@@ -40,6 +40,20 @@ describe("M3 review regressions for suggestion checks", () => {
     expect(result.suggestions).toEqual([]);
   });
 
+  it("accepts an orderProjects suggestion that cites confirmed project work", () => {
+    const result = validateTailorSuggestions(
+      suggestionCheck([
+        {
+          change: { op: "orderProjects", ids: ["proj-design", "proj-order"] },
+          reason: "按已确认项目贡献调整顺序",
+          evidence: [{ sourceId: SOURCE_CONFIRMED, quote: "本人定位长列表瓶颈并接入团队封装的虚拟滚动组件" }],
+        },
+      ]),
+    );
+    expect(result.kind).toBe("ok");
+    expect(result.suggestions).toHaveLength(1);
+  });
+
   it("rejects replaceProject that rewrites the original employment period", () => {
     const result = validateTailorSuggestions(
       suggestionCheck([
