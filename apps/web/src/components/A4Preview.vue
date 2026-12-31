@@ -64,6 +64,8 @@ defineProps<{ resume: Resume }>();
   padding: 16mm;
   background: #fff;
   color: #111;
+  /* 简历纸张不用界面英文字体，打印时也不等外链字体。 */
+  font-family: "PingFang SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
   line-height: 1.65;
   word-break: break-word;
@@ -108,6 +110,7 @@ li {
     min-height: auto;
     box-shadow: none;
     padding: 0;
+    font-family: "PingFang SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   }
 }
 @media (max-width: 480px) {

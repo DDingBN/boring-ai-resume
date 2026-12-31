@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@boring-ai-resume/shared": "workspace:*",
+    "@fontsource/inter": "^6.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "mammoth": "^1.13.1",
+    "misans": "^5.0.0",
     "pdfjs-dist": "^6.5.438",
     "pinia": "4.1.1",
     "reka-ui": "^2.13.2",

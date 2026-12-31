@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M2 开发完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
 | 当前任务 | M2 验收返工已完成，等待测试负责人复测 |
-| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（97）、`pnpm build` 通过。`pnpm test:e2e` 以 1 个 worker 连跑两遍，各 15 条通过。远程 CI 在 `d030732` 通过 |
+| 最近一次验证 | 字体调整后 Node 22 下 `pnpm typecheck`、`pnpm test`（97）、`pnpm build`、`pnpm test:e2e`（15）通过。远程 CI 待本轮推送 |
 | 下一个能体验的结果 | 不上传项目 MD 也能导入旧简历、改一行、保存、刷新并预览打印 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。真实模型与打印 PDF 仍未联调 |
 

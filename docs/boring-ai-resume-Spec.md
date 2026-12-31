@@ -24,6 +24,8 @@
 
 **前端样式**　工作台使用 shadcn-vue 默认的现代极简风格：清爽留白、克制配色、高可读性，避免传统后台风。组件基于 Reka UI 与 TailwindCSS，不与其他组件库混用。中文 A4 预览和 `@media print` 打印样式单独保证清晰、不截断。桌面端与 375px 移动端布局都要完整可见。
 
+**字体**　工作台英文和数字优先 `Inter`，苹果设备中文优先 `PingFang SC`，其他平台中文优先本地分片加载的 `MiSans`，并回退到 `"Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`。字体文件随前端构建发布，`font-display: swap`，加载失败时不阻塞页面。A4 预览和打印使用 `"PingFang SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif`，不依赖外链字体。
+
 D1 是唯一业务数据源。浏览器可临时保留尚未提交的导入原件，不持久化原始 PDF/DOCX，无需 R2。DeepSeek 和 Notion 为外部 API。首版不需要独立 Node/Python 服务器、队列、KV、向量数据库或插件密钥。
 
 ## 2. 最小数据模型
