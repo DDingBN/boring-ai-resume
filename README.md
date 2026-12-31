@@ -1,6 +1,6 @@
 # boring-ai-resume
 
-私人求职助手。当前完成里程碑 M2：个人资料、项目档案、旧简历导入、母版预览与打印。
+私人求职助手。当前完成里程碑 M3：分析 JD、审核定制建议、导出岗位快照，并记录实际投递版本。
 
 产品行为以 `docs/boring-ai-resume-PRD.md` 为准，工程实现以 `docs/boring-ai-resume-Spec.md` 为准。
 
@@ -56,4 +56,4 @@ pnpm test:e2e
 
 ## 部署
 
-M2 不包含远程部署。生产环境必须使用 Cloudflare Access，且 `AUTH_MODE` 不能设为 `local`。部署需要用户另行授权。
+M3 不包含远程部署，也不接入真实 Notion 同步。生产环境必须使用 Cloudflare Access，且 `AUTH_MODE` 不能设为 `local`。部署需要用户另行授权。
