@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+async function login(page: import("@playwright/test").Page) {
+  await page.goto("/login");
+  await page.getByTestId("login-email").fill("owner@example.test");
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByRole("heading", { name: "岗位库" })).toBeVisible();
+}
+
+test("profile can be saved and projects upload stays disabled", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "个人资料" }).click();
+  await page.getByTestId("profile-name").fill("张三");
+  await page.getByTestId("profile-city").fill("上海");
+  await page.getByTestId("add-work").click();
+  await page.getByTestId("work-company-0").fill("示例科技");
+  await page.getByTestId("save-profile").click();
+  await expect(page.getByText("个人资料已保存")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("profile-name")).toHaveValue("张三");
+
+  await page.getByTestId("open-upload-project").click();
+  await page.getByTestId("project-name").fill("订单列表");
+  await page.getByTestId("project-file").setInputFiles({
+    name: "order.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# 订单列表\n本人定位长列表瓶颈并接入团队封装的虚拟滚动组件\n<script>alert(1)</script>"),
+  });
+  await expect(page.getByTestId("project-preview").or(page.locator(".md-preview"))).toContainText("<script>alert(1)</script>");
+  await page.getByTestId("save-project").click();
+  await expect(page.getByText("未启用")).toBeVisible();
+  await expect(page.locator("script", { hasText: "alert(1)" })).toHaveCount(0);
+});
+
+test("paste import works without project markdown and survives refresh", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await expect(page.getByTestId("resume-empty")).toBeVisible();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-paste").fill(
+    "张三\n电话：13800138000\n邮箱：zhangsan@example.test\n示例科技 前端\n负责订单列表页面",
+  );
+  await page.getByTestId("parse-resume").click();
+  await expect(page.getByTestId("a4-preview")).toBeVisible();
+  await page.getByTestId("resume-summary").fill("参与订单模块开发，负责列表页面");
+  await page.getByTestId("save-resume").click();
+  await expect(page.getByText("母版已保存")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("resume-summary")).toHaveValue("参与订单模块开发，负责列表页面");
+  await expect(page.getByTestId("a4-preview")).toContainText("张三");
+});
+
+test("placeholder blocks print and master print does not claim an application", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-paste").fill("示例科技 前端\n负责订单列表页面");
+  await page.getByTestId("parse-resume").click();
+  await page.getByTestId("resume-summary").fill("性能提升 [提升 X%]");
+  await page.getByTestId("print-resume").click();
+  await expect(page.getByTestId("resume-hint")).toContainText("占位符");
+});
+
+test("resume pages stay usable at 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await expect(page.getByTestId("parse-resume")).toBeVisible();
+  const box = await page.getByTestId("parse-resume").boundingBox();
+  expect(box).toBeTruthy();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+});

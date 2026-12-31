@@ -86,10 +86,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
 import { isHttpUrl, type Job, type JobSaveResult } from "@boring-ai-resume/shared";
 import { api } from "../api";
 import { formatLocalTime } from "../time";
+import { notify } from "../toast";
 
 const router = useRouter();
 const jobs = ref<Job[]>([]);
@@ -161,15 +161,16 @@ async function save() {
       }),
     });
     if (result.duplicate) {
-      ElMessage.info(
+      notify(
+        "info",
         result.jdChanged
           ? "该岗位已存在，已打开原记录。正文有变化，请确认是否更新。"
           : "该岗位已存在，已打开原记录",
       );
     } else if (result.similar.length > 0) {
-      ElMessage.warning("没有可靠职位链接，已新建记录。发现公司与岗位名相似的旧记录，请自行核对。");
+      notify("warning", "没有可靠职位链接，已新建记录。发现公司与岗位名相似的旧记录，请自行核对。");
     } else {
-      ElMessage.success("岗位已保存");
+      notify("success", "岗位已保存");
     }
     showForm.value = false;
     await load();

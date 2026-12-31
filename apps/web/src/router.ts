@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import ProfilePage from "./pages/ProfilePage.vue";
 import ResumesPage from "./pages/ResumesPage.vue";
+import ResumeEditorPage from "./pages/ResumeEditorPage.vue";
 import JobsPage from "./pages/JobsPage.vue";
 import JobDetailPage from "./pages/JobDetailPage.vue";
 import LoginPage from "./pages/LoginPage.vue";
@@ -13,6 +14,7 @@ export const router = createRouter({
     { path: "/login", component: LoginPage },
     { path: "/profile", component: ProfilePage },
     { path: "/resumes", component: ResumesPage },
+    { path: "/resumes/:id", component: ResumeEditorPage },
     { path: "/jobs", component: JobsPage },
     { path: "/jobs/:id", component: JobDetailPage },
   ],

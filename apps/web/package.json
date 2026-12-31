@@ -12,6 +12,8 @@
   "dependencies": {
     "@boring-ai-resume/shared": "workspace:*",
     "element-plus": "2.14.10",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "pinia": "4.1.1",
     "vue": "3.5.48",
     "vue-router": "5.7.7"
