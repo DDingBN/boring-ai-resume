@@ -36,16 +36,28 @@ app.post("/api/auth/local", async (c) => {
   }
   const body = await c.req.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim() : "";
-  if (!email || !c.env.OWNER_EMAIL || email.toLowerCase() !== c.env.OWNER_EMAIL.toLowerCase()) {
-    return jsonError(c, 401, "unauthorized", "本地登录失败");
+  // 按具体原因提示，避免空邮箱、格式错误和无权限都显示同一句话。
+  if (!email) {
+    return jsonError(c, 400, "invalid_input", "请输入邮箱");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonError(c, 400, "invalid_input", "邮箱格式不正确");
+  }
+  if (!c.env.OWNER_EMAIL || email.toLowerCase() !== c.env.OWNER_EMAIL.toLowerCase()) {
+    return jsonError(c, 403, "forbidden", "该账号无权访问此工作台");
   }
   const cookie = await createLocalSessionCookie(email, c.env);
   c.header("Set-Cookie", cookie);
   return jsonData(c, { email });
 });
 
+app.post("/api/auth/logout", async (c) => {
+  c.header("Set-Cookie", "bar_local_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+  return jsonData(c, { ok: true });
+});
+
 app.use("/api/*", async (c, next) => {
-  if (c.req.path === "/api/session" || c.req.path === "/api/auth/local") {
+  if (c.req.path === "/api/session" || c.req.path === "/api/auth/local" || c.req.path === "/api/auth/logout") {
     await next();
     return;
   }

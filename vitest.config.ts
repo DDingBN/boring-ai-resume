@@ -7,6 +7,7 @@ export default defineConfig({
     projects: [
       "packages/shared/vitest.config.ts",
       "apps/worker/vitest.config.ts",
+      "apps/web/vitest.config.ts",
     ],
   },
 });

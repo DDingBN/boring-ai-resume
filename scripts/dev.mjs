@@ -18,7 +18,7 @@ mkdirSync(webDist, { recursive: true });
 if (!existsSync(path.join(webDist, "index.html"))) {
   writeFileSync(
     path.join(webDist, "index.html"),
-    "<!doctype html><title>请先构建前端</title><p>开发时请打开 Vite 地址。</p>",
+    "<!doctype html><title>请先构建前端</title><p>本地开发请打开 http://127.0.0.1:5173 。</p>",
   );
 }
 
