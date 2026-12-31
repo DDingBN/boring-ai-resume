@@ -1,26 +1,25 @@
 <template>
-  <section>
-    <el-button text @click="$router.push('/jobs')">返回岗位库</el-button>
-    <el-alert v-if="error" :title="error" type="error" show-icon />
+  <section class="grid gap-4">
+    <Button variant="ghost" class="w-fit px-0" @click="$router.push('/jobs')">返回岗位库</Button>
+    <Alert v-if="error" variant="error">{{ error }}</Alert>
     <template v-else-if="job">
-      <h1>{{ job.company }} · {{ job.title }}</h1>
-      <p>来源：{{ job.source || "手动粘贴" }}　最近保存：{{ formatLocalTime(job.updatedAt) }}</p>
-      <p v-if="job.sourceUrl">
+      <h1 class="text-2xl font-semibold leading-snug break-words">{{ job.company }} · {{ job.title }}</h1>
+      <p class="text-sm text-neutral-500">来源：{{ job.source || "手动粘贴" }}　最近保存：{{ formatLocalTime(job.updatedAt) }}</p>
+      <p v-if="job.sourceUrl" class="text-sm">
         原链接：
-        <a :href="job.sourceUrl" target="_blank" rel="noreferrer">{{ job.sourceUrl }}</a>
+        <a :href="job.sourceUrl" target="_blank" rel="noreferrer" class="underline">{{ job.sourceUrl }}</a>
       </p>
-      <el-input v-model="jdText" type="textarea" :rows="12" data-testid="job-detail-jd" />
-      <div class="actions">
-        <el-button
-          type="primary"
+      <Textarea v-model="jdText" :rows="12" data-testid="job-detail-jd" />
+      <div>
+        <Button
           data-testid="confirm-jd-update"
           :disabled="!jdChanged"
           @click="saveJd"
         >
           确认更新正文
-        </el-button>
+        </Button>
       </div>
-      <p v-if="hint">{{ hint }}</p>
+      <p v-if="hint" class="text-sm text-neutral-600">{{ hint }}</p>
     </template>
   </section>
 </template>
@@ -29,6 +28,9 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import type { Job } from "@boring-ai-resume/shared";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "../api";
 import { formatLocalTime } from "../time";
 
@@ -71,14 +73,3 @@ onMounted(() => {
   void load();
 });
 </script>
-
-<style scoped>
-.actions {
-  margin-top: 12px;
-}
-h1 {
-  font-size: 24px;
-  line-height: 1.4;
-  word-break: break-word;
-}
-</style>

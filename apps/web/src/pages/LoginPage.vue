@@ -1,22 +1,24 @@
 <template>
-  <section class="card">
-    <h1>登录工作台</h1>
-    <p>本地开发使用虚构账号。生产环境由 Cloudflare Access 保护，不会走这个表单。</p>
-    <el-form @submit.prevent="submit">
-      <el-form-item label="邮箱">
-        <el-input v-model="email" data-testid="login-email" />
-      </el-form-item>
-      <el-button type="primary" native-type="submit" data-testid="login-submit" :loading="loading">
-        进入
-      </el-button>
-    </el-form>
-    <p v-if="error" class="error" data-testid="login-error">{{ error }}</p>
+  <section class="mx-auto mt-16 w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+    <h1 class="text-2xl font-semibold">登录工作台</h1>
+    <p class="mt-2 text-sm text-neutral-500">本地开发使用虚构账号。生产环境由 Cloudflare Access 保护，不会走这个表单。</p>
+    <form class="mt-6 grid gap-4" @submit.prevent="submit">
+      <div class="grid gap-2">
+        <Label>邮箱</Label>
+        <Input v-model="email" data-testid="login-email" />
+      </div>
+      <Button type="submit" data-testid="login-submit" :loading="loading">进入</Button>
+    </form>
+    <p v-if="error" class="mt-3 text-sm text-red-700" data-testid="login-error">{{ error }}</p>
   </section>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { api } from "../api";
 
 const email = ref("owner@example.test");
@@ -58,21 +60,3 @@ async function submit() {
   }
 }
 </script>
-
-<style scoped>
-.card {
-  max-width: 420px;
-  margin: 80px auto;
-  padding: 24px;
-  background: #fff;
-  border-radius: 12px;
-}
-.error {
-  color: #b91c1c;
-}
-@media (max-width: 480px) {
-  .card {
-    margin: 24px 12px;
-  }
-}
-</style>

@@ -41,3 +41,85 @@ export const analysisSchema = z.object({
 });
 
 export type Analysis = z.infer<typeof analysisSchema>;
+
+export const evidenceSchema = z.object({
+  sourceId: z.string().min(1),
+  quote: z.string().min(1),
+});
+
+export const changeSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("rewrite"), targetId: z.string().min(1), after: z.string() }),
+  z.object({ op: z.literal("replaceProject"), targetId: z.string().min(1), project: resumeSectionSchema }),
+  z.object({ op: z.literal("orderProjects"), ids: z.array(z.string().min(1)) }),
+]);
+
+export const suggestionSchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    change: changeSchema,
+    reason: z.string().min(1),
+    evidence: z.array(evidenceSchema).min(1),
+  })
+  .strict();
+
+export const tailorResultSchema = z
+  .object({
+    suggestions: z.array(suggestionSchema),
+  })
+  .strict();
+
+export const resumeRecordSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  body: resumeSchema,
+  isDefault: z.boolean(),
+  revision: z.number().int().positive(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const resumeCreateSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  body: resumeSchema,
+  isDefault: z.boolean().optional(),
+  copyFromId: z.string().min(1).optional(),
+});
+
+export const resumePatchSchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  body: resumeSchema.optional(),
+  isDefault: z.boolean().optional(),
+  revision: z.number().int().positive(),
+});
+
+export const resumeParseSchema = z.object({
+  text: z.string().min(1).max(200_000),
+  source: z.enum(["text", "json", "md", "pdf", "docx", "paste"]).optional(),
+});
+
+export const resumeGenerateSchema = z.object({
+  targetRole: z.string().trim().max(200).optional(),
+  pageTarget: z.union([z.literal(1), z.literal(2)]).optional(),
+  focus: z.string().trim().max(500).optional(),
+  includeIds: z.array(z.string().min(1)).optional(),
+  excludeIds: z.array(z.string().min(1)).optional(),
+});
+
+export const resumeDraftSchema = z.object({
+  saved: z.literal(false),
+  resume: resumeSchema,
+  contacts: z
+    .object({
+      name: z.string().optional(),
+      phone: z.string().optional(),
+      email: z.string().optional(),
+      city: z.string().optional(),
+      links: z.array(z.string()).optional(),
+    })
+    .optional(),
+});
+
+export type ResumeRecord = z.infer<typeof resumeRecordSchema>;
+export type ResumeCreate = z.infer<typeof resumeCreateSchema>;
+export type ResumePatch = z.infer<typeof resumePatchSchema>;
+export type ResumeDraft = z.infer<typeof resumeDraftSchema>;

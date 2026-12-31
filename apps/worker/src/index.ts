@@ -3,8 +3,27 @@ import { authenticate, createLocalSessionCookie } from "./auth";
 import type { Env } from "./env";
 import { jsonData, jsonError, type AppContext } from "./http";
 import { isAllowedOrigin } from "./origin";
+import { createDeepSeekClient } from "./deepseek/client";
 import { getProfile, saveProfile } from "./services/profile";
 import { getJob, listJobs, patchJob, saveJob } from "./services/jobs";
+import { createProject, deleteProject, getProject, listProjects, patchProject } from "./services/projects";
+import {
+  createResume,
+  deleteResume,
+  generateResumeDraft,
+  getResume,
+  listResumes,
+  parseResumeDraft,
+  patchResume,
+} from "./services/resumes";
+
+function modelClient(env: Env) {
+  return createDeepSeekClient({
+    mode: env.MODEL_MODE ?? (env.DEEPSEEK_API_KEY ? "live" : "mock"),
+    apiKey: env.DEEPSEEK_API_KEY,
+    model: env.DEEPSEEK_MODEL ?? "deepseek-chat",
+  });
+}
 
 const app = new Hono<{ Bindings: Env; Variables: { requestId: string; ownerEmail: string } }>();
 
@@ -109,12 +128,98 @@ app.patch("/api/jobs/:id", async (c) => {
   return jsonData(c, result.job);
 });
 
+app.get("/api/projects", async (c) => jsonData(c, await listProjects(c.env.DB)));
+
+app.post("/api/projects", async (c) => {
+  // 上传项目只入库，这里不创建模型客户端。
+  const result = await createProject(c.env.DB, await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.project);
+});
+
+app.get("/api/projects/:id", async (c) => {
+  const project = await getProject(c.env.DB, c.req.param("id"));
+  if (!project) {
+    return jsonError(c, 404, "not_found", "项目不存在");
+  }
+  return jsonData(c, project);
+});
+
+app.patch("/api/projects/:id", async (c) => {
+  const result = await patchProject(c.env.DB, c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.project);
+});
+
+app.delete("/api/projects/:id", async (c) => {
+  const deleted = await deleteProject(c.env.DB, c.req.param("id"));
+  if (!deleted) {
+    return jsonError(c, 404, "not_found", "项目不存在");
+  }
+  return jsonData(c, { ok: true });
+});
+
+app.get("/api/resumes", async (c) => jsonData(c, await listResumes(c.env.DB)));
+
+app.post("/api/resumes/parse", async (c) => {
+  const result = await parseResumeDraft(c.env.DB, modelClient(c.env), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.draft);
+});
+
+app.post("/api/resumes/generate", async (c) => {
+  const result = await generateResumeDraft(c.env.DB, modelClient(c.env), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.draft);
+});
+
+app.post("/api/resumes", async (c) => {
+  const result = await createResume(c.env.DB, await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.resume);
+});
+
+app.get("/api/resumes/:id", async (c) => {
+  const resume = await getResume(c.env.DB, c.req.param("id"));
+  if (!resume) {
+    return jsonError(c, 404, "not_found", "母版不存在");
+  }
+  return jsonData(c, resume);
+});
+
+app.patch("/api/resumes/:id", async (c) => {
+  const result = await patchResume(c.env.DB, c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.resume);
+});
+
+app.delete("/api/resumes/:id", async (c) => {
+  const deleted = await deleteResume(c.env.DB, c.req.param("id"));
+  if (!deleted) {
+    return jsonError(c, 404, "not_found", "母版不存在");
+  }
+  return jsonData(c, { ok: true });
+});
+
 app.all("/api/*", (c) => jsonError(c, 404, "not_found", "接口不存在"));
 
 app.get("*", async (c) => {
   const path = new URL(c.req.url).pathname;
   // 登录页和它的静态资源必须能在未登录时打开，否则无法进入工作台。
-  const isPublicAsset = path === "/login" || path.startsWith("/assets/");
+  const isPublicAsset =
+    path === "/login" || path === "/favicon.ico" || path === "/favicon.svg" || path.startsWith("/assets/");
   if (!isPublicAsset) {
     const auth = await authenticate(c.req.raw, c.env);
     if (!auth.ok) {

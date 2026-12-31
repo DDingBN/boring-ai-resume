@@ -32,6 +32,27 @@ export const jobs = sqliteTable(
   (table) => [uniqueIndex("jobs_dedupe_key_unique").on(table.dedupeKey)],
 );
 
+export const projects = sqliteTable("projects", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  companyId: text("company_id"),
+  markdown: text("markdown").notNull(),
+  enabled: integer("enabled").notNull(),
+  revision: integer("revision").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const resumes = sqliteTable("resumes", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  bodyJson: text("body_json").notNull(),
+  isDefault: integer("is_default").notNull(),
+  revision: integer("revision").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export const applications = sqliteTable("applications", {
   id: text("id").primaryKey(),
   jobId: text("job_id").notNull(),

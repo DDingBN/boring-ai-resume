@@ -1,23 +1,27 @@
 <template>
-  <div class="layout">
-    <header v-if="showNav" class="topbar">
-      <strong class="brand">求职助手</strong>
-      <nav>
-        <RouterLink to="/profile">个人资料</RouterLink>
-        <RouterLink to="/resumes">我的简历</RouterLink>
-        <RouterLink to="/jobs">岗位库</RouterLink>
-        <button class="logout" type="button" data-testid="logout" @click="logout">退出登录</button>
-      </nav>
+  <div class="min-h-screen bg-neutral-50 text-neutral-900">
+    <header v-if="showNav" class="topbar border-b border-neutral-200 bg-white">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
+        <strong class="text-sm tracking-wide">求职助手</strong>
+        <nav class="flex flex-wrap items-center gap-4 text-sm">
+          <RouterLink to="/profile" class="text-neutral-600 hover:text-neutral-900" active-class="font-semibold text-neutral-900">个人资料</RouterLink>
+          <RouterLink to="/resumes" class="text-neutral-600 hover:text-neutral-900" active-class="font-semibold text-neutral-900">我的简历</RouterLink>
+          <RouterLink to="/jobs" class="text-neutral-600 hover:text-neutral-900" active-class="font-semibold text-neutral-900">岗位库</RouterLink>
+          <button class="text-neutral-500 hover:text-neutral-900" type="button" data-testid="logout" @click="logout">退出登录</button>
+        </nav>
+      </div>
     </header>
-    <main>
+    <main class="mx-auto max-w-5xl px-4 py-6 md:px-6">
       <RouterView />
     </main>
+    <ToastHost />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ToastHost from "@/components/ToastHost.vue";
 import { api } from "./api";
 
 const route = useRoute();
@@ -32,48 +36,3 @@ async function logout() {
   }
 }
 </script>
-
-<style scoped>
-.layout {
-  min-height: 100vh;
-}
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
-}
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-}
-nav a.router-link-active {
-  color: #2563eb;
-  font-weight: 600;
-}
-.brand {
-  white-space: nowrap;
-}
-.logout {
-  border: 0;
-  background: none;
-  color: #4b5563;
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
-}
-main {
-  padding: 24px;
-}
-@media (max-width: 480px) {
-  .topbar,
-  main {
-    padding: 12px;
-  }
-}
-</style>

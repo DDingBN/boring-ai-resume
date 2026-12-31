@@ -4,3 +4,5 @@ AUTH_MODE=local
 OWNER_EMAIL=owner@example.test
 LOCAL_AUTH_SECRET=local-dev-only-not-for-production
 APP_ORIGIN=http://localhost:5173,http://127.0.0.1:5173,http://localhost:8787,http://127.0.0.1:8787
+MODEL_MODE=mock
+DEEPSEEK_MODEL=deepseek-chat

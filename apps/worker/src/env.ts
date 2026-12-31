@@ -9,4 +9,7 @@ export type Env = {
   ACCESS_JWKS_JSON?: string;
   APP_ORIGIN?: string;
   TEST_MIGRATIONS?: unknown;
+  MODEL_MODE?: string;
+  DEEPSEEK_API_KEY?: string;
+  DEEPSEEK_MODEL?: string;
 };

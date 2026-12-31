@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "basics": {
+    "name": "张三",
+    "phone": "13800138000",
+    "email": "zhangsan@example.test",
+    "city": "上海"
+  },
+  "targetRole": "Vue 前端",
+  "summary": "参与订单模块开发",
+  "skills": [{ "id": "s1", "text": "Vue3" }],
+  "education": [],
+  "work": [
+    {
+      "id": "w1",
+      "title": "示例科技",
+      "role": "前端开发",
+      "period": "2023.03-2025.12",
+      "bullets": [{ "id": "w1b1", "text": "负责订单列表页面" }]
+    }
+  ],
+  "projects": [],
+  "pageTarget": 2
+}

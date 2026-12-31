@@ -21,6 +21,8 @@ export default defineConfig(async () => {
             ACCESS_AUD: "test-audience",
             APP_ORIGIN: "https://resume.example.test",
             LOCAL_AUTH_SECRET: "local-dev-only-not-for-production",
+            MODEL_MODE: "mock",
+            DEEPSEEK_MODEL: "deepseek-chat",
           },
         },
       }),
