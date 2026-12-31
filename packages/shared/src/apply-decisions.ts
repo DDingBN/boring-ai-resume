@@ -114,9 +114,17 @@ export function applyDecisions(
     const replacement = item.change.project;
     const index = next.projects.findIndex((project) => project.id === targetId);
     if (index < 0) continue;
+    const original = next.projects[index]!;
+    const cloned = JSON.parse(JSON.stringify(replacement)) as typeof replacement;
     next.projects[index] = {
-      ...(JSON.parse(JSON.stringify(replacement)) as typeof replacement),
+      ...cloned,
       id: targetId,
+      role: original.role,
+      period: original.period,
+      bullets: cloned.bullets.map((bullet, bulletIndex) => ({
+        ...bullet,
+        id: bullet.id || `${targetId}-new-${bulletIndex + 1}`,
+      })),
     };
   }
 

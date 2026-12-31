@@ -29,6 +29,43 @@ function inventedMetric(text: string, allowed: string): boolean {
   return found.some((metric) => !allowed.includes(metric));
 }
 
+function contentGrams(text: string): Set<string> {
+  const grams = new Set<string>();
+  const normalized = text.replace(/\s+/g, "");
+  for (let index = 0; index < normalized.length - 1; index += 1) {
+    grams.add(normalized.slice(index, index + 2));
+  }
+  return grams;
+}
+
+function quoteSupportsChange(quote: string, changeTextValue: string, originalText: string): boolean {
+  const quoteGrams = contentGrams(quote);
+  if (quoteGrams.size === 0) return changeTextValue.includes(quote) || originalText.includes(quote);
+  const targetGrams = contentGrams(`${changeTextValue}\n${originalText}`);
+  for (const gram of quoteGrams) {
+    if (targetGrams.has(gram)) return true;
+  }
+  return false;
+}
+
+function originalTargetText(input: SuggestionCheck, change: StoredSuggestion["change"]): string {
+  if (change.op === "rewrite") {
+    if (change.targetId === "summary") return input.resume.summary;
+    const skill = input.resume.skills.find((item) => item.id === change.targetId);
+    if (skill) return skill.text;
+    for (const section of [...input.resume.education, ...input.resume.work, ...input.resume.projects]) {
+      const bullet = section.bullets.find((item) => item.id === change.targetId);
+      if (bullet) return bullet.text;
+    }
+  }
+  if (change.op === "replaceProject") {
+    const targetId = change.targetId;
+    const project = input.resume.projects.find((item) => item.id === targetId);
+    return project ? [project.title, project.role, project.period, ...project.bullets.map((item) => item.text)].join("\n") : "";
+  }
+  return input.resume.projects.map((item) => item.title).join("\n");
+}
+
 function isPermutation(ids: string[], slotIds: string[]): boolean {
   if (ids.length !== slotIds.length) return false;
   const expected = new Set(slotIds);
@@ -54,6 +91,10 @@ function rejectReason(raw: unknown, input: SuggestionCheck): string | null {
     if (!source) return "来源不在已确认材料中";
     if (!source.text.includes(item.quote)) return "摘录不是来源原文";
   }
+  const originalText = originalTargetText(input, suggestion.change);
+  if (!suggestion.evidence.some((item) => quoteSupportsChange(item.quote, changeText(suggestion.change), originalText))) {
+    return "摘录与改写内容不相关";
+  }
 
   const text = `${changeText(suggestion.change)}\n${suggestion.reason}`;
   if (SCORE_RE.test(text)) return "建议里出现了评分或追问";
@@ -77,8 +118,17 @@ function rejectReason(raw: unknown, input: SuggestionCheck): string | null {
     }
   }
   if (suggestion.change.op === "replaceProject") {
-    if (!input.projectSlotIds.includes(suggestion.change.targetId)) {
+    const targetId = suggestion.change.targetId;
+    const replacement = suggestion.change.project;
+    if (!input.projectSlotIds.includes(targetId)) {
       return "替换目标不是现有项目";
+    }
+    const original = input.resume.projects.find((item) => item.id === targetId);
+    if (replacement.period && replacement.period !== original?.period) {
+      return "不能改写任职时间";
+    }
+    if (replacement.role && original?.role && replacement.role !== original.role) {
+      return "不能改写任职角色";
     }
   }
   if (suggestion.change.op === "orderProjects") {

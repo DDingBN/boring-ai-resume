@@ -5,7 +5,7 @@ import {
   isBeijingDate,
   type ApplicationRecord,
 } from "@boring-ai-resume/shared";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { applications } from "../db/schema";
 import { nowIso } from "../http";
@@ -107,7 +107,7 @@ export async function saveApplication(
       revision: existing.revision + 1,
       updatedAt: timestamp,
     })
-    .where(eq(applications.id, existing.id));
+    .where(and(eq(applications.id, existing.id), eq(applications.revision, existing.revision)));
   const updated = await getApplication(db, existing.id);
   return { ok: true, application: updated! };
 }

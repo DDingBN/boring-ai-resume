@@ -3,10 +3,13 @@
     <Button variant="ghost" class="no-print w-fit px-0" @click="$router.push('/jobs')">返回岗位库</Button>
     <Alert v-if="error" variant="error">{{ error }}</Alert>
     <template v-else-if="job">
-      <h1 class="text-2xl font-semibold leading-snug break-words">{{ job.company }} · {{ job.title }}</h1>
-      <p class="text-sm text-neutral-500">来源：{{ job.source || "手动粘贴" }}　最近保存：{{ formatLocalTime(job.updatedAt) }}</p>
-      <p v-if="job.appliedDate" class="text-sm" data-testid="applied-date">已记录投递：{{ job.appliedDate }}</p>
-      <p v-if="job.sourceUrl" class="text-sm">
+      <h1 class="no-print text-2xl font-semibold leading-snug break-words">{{ job.company }} · {{ job.title }}</h1>
+      <p class="no-print text-sm text-neutral-500">来源：{{ job.source || "手动粘贴" }}　最近保存：{{ formatLocalTime(job.updatedAt) }}</p>
+      <p v-if="job.appliedDate" class="no-print text-sm" data-testid="applied-date">
+        已记录投递：{{ job.appliedDate }}
+        <span v-if="appliedVersionNo"> · 实际版本 V{{ appliedVersionNo }}</span>
+      </p>
+      <p v-if="job.sourceUrl" class="no-print text-sm">
         原链接：
         <a :href="job.sourceUrl" target="_blank" rel="noreferrer" class="underline">{{ job.sourceUrl }}</a>
       </p>
@@ -60,9 +63,17 @@
       <section v-if="draft" class="no-print grid gap-3" data-testid="review-panel">
         <h2 class="text-lg font-semibold">审核修改建议</h2>
         <p v-if="draft.suggestions.length === 0" data-testid="no-suggestions" class="text-sm text-neutral-600">暂无有依据的修改建议</p>
+        <Alert v-for="notice in draft.notices" :key="notice" data-testid="draft-notice">{{ notice }}</Alert>
         <article v-for="item in draft.suggestions" :key="item.id" class="grid gap-2 rounded-xl border border-neutral-200 bg-white p-4" :data-testid="`suggestion-${item.id}`">
           <p class="text-sm"><strong>修改前：</strong>{{ beforeText(item) }}</p>
           <p class="text-sm"><strong>修改后：</strong>{{ afterText(item) }}</p>
+          <p class="text-sm" data-testid="suggestion-diff">
+            <span
+              v-for="(part, index) in diffParts(beforeText(item), afterText(item))"
+              :key="`${item.id}-${index}`"
+              :class="part.type === 'add' ? 'bg-emerald-100' : part.type === 'del' ? 'bg-rose-100 line-through' : ''"
+            >{{ part.text }}</span>
+          </p>
           <p class="text-sm text-neutral-600">理由：{{ item.reason }}</p>
           <p class="text-sm text-neutral-600">来源：{{ item.evidence.map((entry) => entry.quote).join("；") }}</p>
           <p class="text-xs text-neutral-500">当前决定：{{ decisionLabel(item.id) }}</p>
@@ -94,10 +105,12 @@
 
     <Dialog v-model:open="showApply" title="记录投递" :fullscreen="isNarrow">
       <p class="text-sm">请确认实际投出的版本和日期。确认前不会写入 Notion。</p>
+      <p class="text-sm" data-testid="apply-job-label">{{ job?.company }} · {{ job?.title }}</p>
       <select v-model="applyVersionId" data-testid="apply-version" class="h-9 rounded-md border border-neutral-200 px-3 text-sm">
         <option v-for="item in versions" :key="item.id" :value="item.id">V{{ item.versionNo }}</option>
       </select>
       <Input v-model="applyDate" data-testid="apply-date" />
+      <A4Preview v-if="selectedApplyResume" :resume="selectedApplyResume" />
       <template #footer>
         <Button variant="outline" @click="showApply = false">取消</Button>
         <Button data-testid="confirm-application" @click="confirmApplication">确认记录</Button>
@@ -157,6 +170,41 @@ const applyDate = ref(beijingToday());
 const isNarrow = computed(() => window.innerWidth <= 480);
 const jdChanged = computed(() => Boolean(job.value && jdText.value !== job.value.jdText));
 const previewResume = computed(() => snapshot.value ?? draft.value?.preview ?? null);
+const appliedVersionNo = computed(() => versions.value.find((item) => item.id === application.value?.versionId)?.versionNo ?? null);
+const selectedApplyResume = computed(() => versions.value.find((item) => item.id === applyVersionId.value)?.body ?? null);
+
+function diffParts(before: string, after: string) {
+  const parts: Array<{ type: "same" | "add" | "del"; text: string }> = [];
+  let left = 0;
+  let right = 0;
+  while (left < before.length && right < after.length) {
+    if (before[left] === after[right]) {
+      const start = left;
+      while (left < before.length && right < after.length && before[left] === after[right]) {
+        left += 1;
+        right += 1;
+      }
+      parts.push({ type: "same", text: before.slice(start, left) });
+      continue;
+    }
+    const nextAfter = after.indexOf(before[left] ?? "", right);
+    const nextBefore = before.indexOf(after[right] ?? "", left);
+    if (nextAfter >= 0 && (nextBefore < 0 || nextAfter - right <= nextBefore - left)) {
+      parts.push({ type: "add", text: after.slice(right, nextAfter) });
+      right = nextAfter;
+    } else if (nextBefore >= 0) {
+      parts.push({ type: "del", text: before.slice(left, nextBefore) });
+      left = nextBefore;
+    } else {
+      parts.push({ type: "del", text: before.slice(left) });
+      parts.push({ type: "add", text: after.slice(right) });
+      break;
+    }
+  }
+  if (left < before.length) parts.push({ type: "del", text: before.slice(left) });
+  if (right < after.length) parts.push({ type: "add", text: after.slice(right) });
+  return parts;
+}
 
 function beforeText(item: StoredSuggestion) {
   if (!draft.value) return "";
@@ -302,9 +350,22 @@ function beginEdit(item: StoredSuggestion) {
 }
 
 async function saveEdit(item: StoredSuggestion) {
-  if (item.change.op !== "rewrite") return;
-  const change: Change = { op: "rewrite", targetId: item.change.targetId, after: editText.value };
-  await setDecision(item.id, { state: "edited", change });
+  if (item.change.op === "rewrite") {
+    const change: Change = { op: "rewrite", targetId: item.change.targetId, after: editText.value };
+    await setDecision(item.id, { state: "edited", change });
+  } else if (item.change.op === "replaceProject") {
+    const current = draft.value?.decisions[item.id];
+    const baseChange = current?.state === "edited" && current.change.op === "replaceProject" ? current.change : item.change;
+    const change: Change = {
+      op: "replaceProject",
+      targetId: item.change.targetId,
+      project: {
+        ...baseChange.project,
+        title: editText.value,
+      },
+    };
+    await setDecision(item.id, { state: "edited", change });
+  }
   editingId.value = "";
 }
 
@@ -317,6 +378,7 @@ async function exportJob() {
     const hits = findResumePlaceholders(preview);
     if (hits.length > 0) {
       hint.value = `还有未处理的占位符：${hits[0]?.text}。请先修改或删除后再打印。`;
+      document.querySelector(`[data-placeholder-id="${hits[0]?.targetId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     const version = await api<ResumeVersion>(`/api/jobs/${job.value.id}/versions`, {

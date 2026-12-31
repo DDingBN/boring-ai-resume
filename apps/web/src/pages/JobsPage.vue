@@ -56,6 +56,7 @@
           <strong>{{ job.company }} · {{ job.title }}</strong>
           <span class="text-sm text-neutral-500">来源：{{ job.source || "手动粘贴" }}</span>
           <span class="text-sm text-neutral-500">最近保存：{{ formatLocalTime(job.updatedAt) }}</span>
+          <span class="text-sm text-neutral-500">投递日期：{{ job.appliedDate || "—" }}</span>
         </button>
       </div>
     </div>

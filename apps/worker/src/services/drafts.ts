@@ -52,6 +52,24 @@ function toDraft(row: typeof drafts.$inferSelect): DraftRecord {
     ? (JSON.parse(row.decisionsJson) as Record<string, Decision>)
     : {};
   const preview = applyDecisions(base, suggestions, decisions);
+  const notices: string[] = [];
+  const active = suggestions.filter((item) => {
+    const state = decisions[item.id]?.state;
+    return state === "accepted" || state === "edited";
+  });
+  for (const replacement of active) {
+    if (replacement.change.op !== "replaceProject") continue;
+    const slotId = replacement.change.targetId;
+    const slot = base.projects.find((project) => project.id === slotId);
+    const innerIds = new Set(slot?.bullets.map((bullet) => bullet.id) ?? []);
+    const conflicted = active.some((item) => {
+      if (item.change.op !== "rewrite") return false;
+      return innerIds.has(item.change.targetId) || item.change.targetId === slotId;
+    });
+    if (conflicted) {
+      notices.push("同一项目既有整项替换又有内部行改写，已保留整项替换。");
+    }
+  }
   return draftRecordSchema.parse({
     id: row.id,
     jobId: row.jobId,
@@ -61,7 +79,7 @@ function toDraft(row: typeof drafts.$inferSelect): DraftRecord {
     suggestions,
     decisions,
     preview,
-    notices: [],
+    notices,
     revision: row.revision,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -113,6 +131,7 @@ export async function tailorJob(
   }
 
   const existing = await getDraft(db, jobId);
+  const startedRevision = existing?.revision ?? null;
   if (existing && parsed.data.confirmReplace !== true) {
     return { ok: false, status: 409, code: "draft_exists", message: "已有未完成的定制稿。重新定制前请确认是否替换。" };
   }
@@ -166,9 +185,15 @@ export async function tailorJob(
     jdText: job.jdText,
     resume: careerResume(resume.body),
     projects: modelInput.projects,
+    workText,
   });
   if (!result.ok) {
     return result;
+  }
+
+  const latest = await getDraft(db, jobId);
+  if ((latest?.revision ?? null) !== startedRevision) {
+    return { ok: false, status: 409, code: "conflict", message: "定制期间草稿已被更新，已保留你刚才的手改" };
   }
 
   const checked = validateTailorSuggestions({
@@ -201,7 +226,11 @@ export async function tailorJob(
         revision: existing.revision + 1,
         updatedAt: timestamp,
       })
-      .where(eq(drafts.jobId, jobId));
+      .where(and(eq(drafts.jobId, jobId), eq(drafts.revision, existing.revision)));
+    const rewritten = await getDraft(db, jobId);
+    if (!rewritten || rewritten.revision !== existing.revision + 1) {
+      return { ok: false, status: 409, code: "conflict", message: "定制期间草稿已被更新，已保留你刚才的手改" };
+    }
   } else {
     await orm.insert(drafts).values({
       id: crypto.randomUUID(),

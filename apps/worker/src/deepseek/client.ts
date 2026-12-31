@@ -278,6 +278,7 @@ export function createDeepSeekClient(options: DeepSeekClientOptions) {
       jdText: string;
       resume: Resume;
       projects: Array<{ id: string; name: string; markdown: string }>;
+      workText?: string;
     }): Promise<ModelSuccess<{ suggestions: unknown[] }> | ModelFailure> {
       const safeResume = {
         ...input.resume,
@@ -287,7 +288,12 @@ export function createDeepSeekClient(options: DeepSeekClientOptions) {
           links: input.resume.basics.links,
         },
       };
-      const packed = JSON.stringify({ jdText: input.jdText, resume: safeResume, projects: input.projects });
+      const packed = JSON.stringify({
+        jdText: input.jdText,
+        resume: safeResume,
+        projects: input.projects,
+        workText: input.workText ?? "",
+      });
       const tooLong = rejectIfTooLong(packed);
       if (tooLong) return tooLong;
       if (mode !== "live") {

@@ -83,24 +83,34 @@ export async function createVersion(
     .from(resumeVersions)
     .where(eq(resumeVersions.jobId, jobId))
     .orderBy(desc(resumeVersions.versionNo));
-  const versionNo = (existing[0]?.versionNo ?? 0) + 1;
-  const timestamp = nowIso();
-  const id = crypto.randomUUID();
-  try {
-    await orm.insert(resumeVersions).values({
-      id,
-      jobId,
-      versionNo,
-      bodyJson: JSON.stringify(body),
-      templateVersion: TEMPLATE_VERSION,
-      baseName: resume?.name ?? null,
-      jdRevision: draft.jdRevision,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    });
-  } catch {
-    return { ok: false, status: 409, code: "conflict", message: "版本号冲突，请重试导出" };
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const latest = await orm
+      .select()
+      .from(resumeVersions)
+      .where(eq(resumeVersions.jobId, jobId))
+      .orderBy(desc(resumeVersions.versionNo));
+    const versionNo = (latest[0]?.versionNo ?? 0) + 1;
+    const timestamp = nowIso();
+    const id = crypto.randomUUID();
+    try {
+      await orm.insert(resumeVersions).values({
+        id,
+        jobId,
+        versionNo,
+        bodyJson: JSON.stringify(body),
+        templateVersion: TEMPLATE_VERSION,
+        baseName: resume?.name ?? null,
+        jdRevision: draft.jdRevision,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+      const created = await getVersion(db, id);
+      return { ok: true, version: created! };
+    } catch {
+      if (attempt === 2) {
+        return { ok: false, status: 409, code: "conflict", message: "版本号冲突，请重试导出" };
+      }
+    }
   }
-  const created = await getVersion(db, id);
-  return { ok: true, version: created! };
+  return { ok: false, status: 409, code: "conflict", message: "版本号冲突，请重试导出" };
 }
