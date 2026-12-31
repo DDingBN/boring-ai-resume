@@ -1,14 +1,130 @@
 import type { Resume } from "./resume";
-import type { Decision, Suggestion } from "./review";
+import type { Change, Decision, Suggestion } from "./review";
+
+const SUMMARY_TARGET_ID = "summary";
+
+function cloneResume(base: Resume): Resume {
+  return structuredClone(base);
+}
+
+function rewriteTargets(resume: Resume): Set<string> {
+  const ids = new Set<string>([SUMMARY_TARGET_ID]);
+  for (const skill of resume.skills) ids.add(skill.id);
+  for (const section of [...resume.education, ...resume.work, ...resume.projects]) {
+    for (const bullet of section.bullets) ids.add(bullet.id);
+  }
+  return ids;
+}
+
+function projectBulletIds(resume: Resume, projectId: string): Set<string> {
+  const project = resume.projects.find((item) => item.id === projectId);
+  return new Set(project?.bullets.map((bullet) => bullet.id) ?? []);
+}
+
+function sameTarget(original: Change, edited: Change): boolean {
+  if (original.op !== edited.op) return false;
+  if (original.op === "rewrite" && edited.op === "rewrite") return original.targetId === edited.targetId;
+  if (original.op === "replaceProject" && edited.op === "replaceProject") {
+    return original.targetId === edited.targetId;
+  }
+  return original.op === "orderProjects" && edited.op === "orderProjects";
+}
+
+function effectiveChange(suggestion: Suggestion, decision: Decision | undefined): Change | null {
+  if (!decision || decision.state === "pending" || decision.state === "rejected") {
+    return null;
+  }
+  if (decision.state === "accepted") {
+    return suggestion.change;
+  }
+  // 手改只能落在这条建议原来的目标上，改到别处就当没采纳。
+  return sameTarget(suggestion.change, decision.change) ? decision.change : null;
+}
+
+function applyRewrite(resume: Resume, targetId: string, after: string, allowed: Set<string>) {
+  if (!allowed.has(targetId)) return;
+  if (targetId === SUMMARY_TARGET_ID) {
+    resume.summary = after;
+    return;
+  }
+  const skill = resume.skills.find((item) => item.id === targetId);
+  if (skill) {
+    skill.text = after;
+    return;
+  }
+  for (const section of [...resume.education, ...resume.work, ...resume.projects]) {
+    const bullet = section.bullets.find((item) => item.id === targetId);
+    if (bullet) {
+      bullet.text = after;
+      return;
+    }
+  }
+}
+
+function isPermutation(ids: string[], slotIds: string[]): boolean {
+  if (ids.length !== slotIds.length) return false;
+  const expected = new Set(slotIds);
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (!expected.has(id) || seen.has(id)) return false;
+    seen.add(id);
+  }
+  return seen.size === expected.size;
+}
 
 /**
- * 按用户的审核决定，从母版副本算出当前预览。
- * 这里只声明入口，具体合并规则由后续测试锁定。
+ * 按审核决定从母版副本算出预览。
+ * 待处理和拒绝保持原文；采纳和手改才生效。先改内容，再排项目顺序。
  */
 export function applyDecisions(
-  _base: Resume,
-  _suggestions: Suggestion[],
-  _decisions: Record<string, Decision>,
+  base: Resume,
+  suggestions: Suggestion[],
+  decisions: Record<string, Decision>,
 ): Resume {
-  throw new Error("applyDecisions 尚未实现");
+  const next = cloneResume(base);
+  const allowed = rewriteTargets(base);
+  const chosen: Array<{ suggestion: Suggestion; change: Change }> = [];
+
+  for (const suggestion of suggestions) {
+    const change = effectiveChange(suggestion, decisions[suggestion.id]);
+    if (change) chosen.push({ suggestion, change });
+  }
+
+  const replacedSlots = new Set(
+    chosen.filter((item) => item.change.op === "replaceProject").map((item) => item.change.targetId),
+  );
+  const replacedBullets = new Set<string>();
+  for (const slotId of replacedSlots) {
+    for (const bulletId of projectBulletIds(base, slotId)) {
+      replacedBullets.add(bulletId);
+    }
+  }
+
+  // 先处理改写和整项替换。同一项目既替换又改内部行时，保留整项替换。
+  for (const item of chosen) {
+    if (item.change.op !== "rewrite") continue;
+    if (replacedBullets.has(item.change.targetId) || replacedSlots.has(item.change.targetId)) continue;
+    applyRewrite(next, item.change.targetId, item.change.after, allowed);
+  }
+
+  for (const item of chosen) {
+    if (item.change.op !== "replaceProject") continue;
+    const index = next.projects.findIndex((project) => project.id === item.change.targetId);
+    if (index < 0) continue;
+    next.projects[index] = {
+      ...structuredClone(item.change.project),
+      id: item.change.targetId,
+    };
+  }
+
+  // 内容稳定后再排序，避免先换位置再替换时对错槽位。
+  for (const item of chosen) {
+    if (item.change.op !== "orderProjects") continue;
+    const slotIds = next.projects.map((project) => project.id);
+    if (!isPermutation(item.change.ids, slotIds)) continue;
+    const byId = new Map(next.projects.map((project) => [project.id, project]));
+    next.projects = item.change.ids.map((id) => byId.get(id)!);
+  }
+
+  return next;
 }
