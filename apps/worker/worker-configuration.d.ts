@@ -8,4 +8,7 @@ interface Env {
   ACCESS_AUD?: string;
   ACCESS_JWKS_JSON?: string;
   APP_ORIGIN?: string;
+  MODEL_MODE?: string;
+  DEEPSEEK_API_KEY?: string;
+  DEEPSEEK_MODEL?: string;
 }

@@ -1,4 +1,4 @@
-import { PROFILE_ID, emptyProfile, profileSchema, profileWriteSchema, type Profile } from "@boring-ai-resume/shared";
+import { PROFILE_ID, emptyProfile, formatValidationMessage, profileSchema, profileWriteSchema, type Profile } from "@boring-ai-resume/shared";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { profiles } from "../db/schema";
@@ -33,7 +33,7 @@ export async function saveProfile(db: D1Database, input: unknown): Promise<
 > {
   const parsed = profileWriteSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, status: 400, code: "invalid_input", message: "个人资料格式不正确" };
+    return { ok: false, status: 400, code: "invalid_input", message: formatValidationMessage(parsed.error, "个人资料格式不正确") };
   }
 
   const orm = drizzle(db);
