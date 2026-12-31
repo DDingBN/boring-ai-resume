@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from "vue";
+import { nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { findResumePlaceholders, type Resume, type ResumeRecord } from "@boring-ai-resume/shared";
 import { Alert } from "@/components/ui/alert";
@@ -168,8 +168,20 @@ async function save() {
   }
 }
 
+watch(
+  resume,
+  () => {
+    // 用户改过正文后，清掉上一次打印留下的占位符提示。
+    if (hint.value.includes("占位符")) {
+      hint.value = "";
+    }
+  },
+  { deep: true },
+);
+
 async function printResume() {
   if (!resume.value) return;
+  hint.value = "";
   const hits = findResumePlaceholders(resume.value);
   if (hits.length > 0) {
     hint.value = `还有未处理的占位符：${hits[0]?.text}。请先修改或删除后再打印。`;

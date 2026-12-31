@@ -58,23 +58,36 @@ function newId(prefix: string): string {
 }
 
 /** 测试和未配置密钥时用固定结构回复，避免误打真实付费接口。 */
+function cleanMockLine(line: string): string {
+  return line.replace(/^#+\s*/, "").trim();
+}
+
+function looksLikeName(line: string): boolean {
+  return /^[\u4e00-\u9fff]{2,4}$/.test(line) || /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?$/.test(line);
+}
+
+/** 测试和未配置密钥时用固定结构回复，避免误打真实付费接口。 */
 function mockResumeFromText(text: string, pageTarget: 1 | 2 = 1, targetRole?: string): Resume {
   const lines = text
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => cleanMockLine(line.trim()))
     .filter((line) => line && !line.includes("[电话已隐藏]") && !line.includes("[邮箱已隐藏]") && !/^https?:\/\//.test(line) && !/^城市[:：]/.test(line));
+  const contentLines = lines.filter((line) => !looksLikeName(line));
+  const usable = contentLines.length > 0 ? contentLines : lines;
+  const titleLine = usable.find((line) => /公司|科技|前端|工程师|开发/.test(line)) ?? usable[0] ?? "工作经历";
+  const summaryLine = usable.find((line) => /负责|参与|开发|实现/.test(line)) ?? usable[0] ?? "根据已提供材料整理的职业摘要";
   return resumeSchema.parse({
     schemaVersion: 1,
     basics: { name: "" },
     targetRole,
-    summary: lines[0] ?? "根据已提供材料整理的职业摘要",
-    skills: lines.slice(0, 3).map((line, index) => ({ id: `skill-${index + 1}`, text: line.slice(0, 40) })),
+    summary: summaryLine,
+    skills: usable.slice(0, 3).map((line, index) => ({ id: `skill-${index + 1}`, text: line.slice(0, 40) })),
     education: [],
     work: [
       {
         id: newId("work"),
-        title: lines[0] ?? "工作经历",
-        bullets: lines.slice(0, 4).map((line, index) => ({ id: `work-b-${index + 1}`, text: line })),
+        title: titleLine,
+        bullets: usable.slice(0, 4).map((line, index) => ({ id: `work-b-${index + 1}`, text: line })),
       },
     ],
     projects: [],
@@ -220,7 +233,14 @@ export function createDeepSeekClient(options: DeepSeekClientOptions) {
         resume.projects = input.projects.map((item) => ({
           id: item.id,
           title: item.name,
-          bullets: [{ id: `${item.id}-b1`, text: item.markdown.split("\n").find((line) => line.trim()) ?? item.name }],
+          bullets: [{
+            id: `${item.id}-b1`,
+            text:
+              item.markdown
+                .split("\n")
+                .map((line) => cleanMockLine(line))
+                .find((line) => line && !/^(基本信息|本人已确认的贡献|事实边界)$/.test(line) && line !== item.name) ?? item.name,
+          }],
         }));
         return { ok: true, data: stripModelContacts(resume) };
       }

@@ -218,7 +218,8 @@ app.all("/api/*", (c) => jsonError(c, 404, "not_found", "接口不存在"));
 app.get("*", async (c) => {
   const path = new URL(c.req.url).pathname;
   // 登录页和它的静态资源必须能在未登录时打开，否则无法进入工作台。
-  const isPublicAsset = path === "/login" || path.startsWith("/assets/");
+  const isPublicAsset =
+    path === "/login" || path === "/favicon.ico" || path === "/favicon.svg" || path.startsWith("/assets/");
   if (!isPublicAsset) {
     const auth = await authenticate(c.req.raw, c.env);
     if (!auth.ok) {

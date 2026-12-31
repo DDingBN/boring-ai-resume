@@ -269,4 +269,29 @@ describe("T008 DeepSeek client contracts", () => {
       expect(parsed.data.basics.phone).toBeUndefined();
     }
   });
+
+  it("keeps mock parse and generate text readable without names or markdown hashes in titles", async () => {
+    const client = createDeepSeekClient({ mode: "mock", model: "deepseek-chat" });
+    const parsed = await client.parseResume({
+      text: "张三\n示例科技 前端\n负责订单列表页面",
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.work[0]?.title).not.toBe("张三");
+      expect(parsed.data.summary).not.toBe("张三");
+    }
+
+    const generated = await client.generateResume({
+      profileText: "示例科技 前端\n负责订单列表页面",
+      projects: [{ id: "p1", name: "订单列表", markdown: "# 订单列表\n本人接入虚拟滚动组件" }],
+      targetRole: "Vue 前端",
+      pageTarget: 1,
+    });
+    expect(generated.ok).toBe(true);
+    if (generated.ok) {
+      expect(generated.data.projects[0]?.bullets[0]?.text.startsWith("#")).toBe(false);
+      expect(generated.data.work[0]?.title ?? "").not.toMatch(/^#/);
+    }
+  });
 });
+

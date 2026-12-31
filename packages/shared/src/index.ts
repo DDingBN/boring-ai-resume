@@ -50,7 +50,13 @@ export {
   isReliableJobIdentity,
   type DedupeInput,
 } from "./dedupe";
-export { formatValidationMessage, isHttpUrl } from "./validate";
+export {
+  formatValidationMessage,
+  isHttpUrl,
+  optionalEmailError,
+  optionalPhoneError,
+  profileLinkError,
+} from "./validate";
 export { mergeResumeBasics, splitResumeContacts, type ResumeContacts } from "./contacts";
 export { findResumePlaceholders, type PlaceholderHit } from "./placeholders";
 export { escapeHtml, previewMarkdownAsText } from "./markdown";

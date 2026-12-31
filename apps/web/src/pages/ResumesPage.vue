@@ -197,7 +197,10 @@ async function onFile(event: Event) {
 
 async function parseImport() {
   if (!importText.value.trim()) {
-    importHint.value = "请先上传文件或粘贴简历正文";
+    // 损坏的 JSON 已经给出明确原因时，不要被“请先上传”盖掉。
+    if (importHint.value !== "JSON 文件格式损坏，无法解析") {
+      importHint.value = "请先上传文件或粘贴简历正文";
+    }
     return;
   }
   working.value = true;
@@ -208,6 +211,15 @@ async function parseImport() {
     contacts.phone = contacts.phone || split.contacts.phone || "";
     contacts.email = contacts.email || split.contacts.email || "";
     contacts.city = contacts.city || split.contacts.city || "";
+    const trimmed = importText.value.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        JSON.parse(trimmed);
+      } catch {
+        importHint.value = "JSON 文件格式损坏，无法解析";
+        return;
+      }
+    }
     const json = isAppResumeJson(importText.value);
     const draft = await api<ResumeDraft>("/api/resumes/parse", {
       method: "POST",

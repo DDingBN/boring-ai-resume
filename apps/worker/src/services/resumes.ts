@@ -154,12 +154,17 @@ export async function parseResumeDraft(
 
   // 本应用 JSON 已是结构化母版，本地校验即可，不必再叫模型。
   if (parsed.data.source === "json" || isAppResumeJson(text)) {
+    let payload: unknown;
     try {
-      const resume = resumeSchema.parse(JSON.parse(text));
-      return { ok: true, draft: { saved: false, resume } };
+      payload = JSON.parse(text);
     } catch {
+      return { ok: false, status: 400, code: "invalid_input", message: "JSON 文件格式损坏，无法解析" };
+    }
+    const resume = resumeSchema.safeParse(payload);
+    if (!resume.success) {
       return { ok: false, status: 400, code: "invalid_input", message: "JSON 不是本应用的简历格式" };
     }
+    return { ok: true, draft: { saved: false, resume: resume.data } };
   }
 
   const split = splitResumeContacts(text);

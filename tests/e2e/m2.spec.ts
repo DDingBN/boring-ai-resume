@@ -50,15 +50,51 @@ test("paste import works without project markdown and survives refresh", async (
   await expect(page.getByTestId("a4-preview")).toContainText("张三");
 });
 
+test("profile rejects illegal email, phone and javascript links", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "个人资料" }).click();
+  await page.getByTestId("profile-email").fill("not-an-email");
+  await page.getByTestId("profile-phone").fill("not-a-phone");
+  await page.getByTestId("profile-links").fill("javascript:alert(1)");
+  await page.getByTestId("save-profile").click();
+  await expect(page.getByTestId("profile-email-error")).toHaveText("邮箱格式不正确");
+  await expect(page.getByTestId("profile-phone-error")).toHaveText("电话格式不正确");
+  await expect(page.getByTestId("profile-links-error")).toHaveText("链接必须是 http 或 https 地址");
+  await page.reload();
+  await expect(page.getByTestId("profile-email")).not.toHaveValue("not-an-email");
+});
+
+test("corrupt json resume is rejected before draft preview", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-file").setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{ this is not json"),
+  });
+  await expect(page.getByTestId("import-hint")).toHaveText("JSON 文件格式损坏，无法解析");
+  await page.getByTestId("parse-resume").click();
+  await expect(page.getByTestId("import-hint")).toHaveText("JSON 文件格式损坏，无法解析");
+  await expect(page).not.toHaveURL(/\/resumes\/draft/);
+});
+
+test("favicon.ico is served", async ({ request }) => {
+  const response = await request.get("/favicon.ico");
+  expect(response.status()).toBe(200);
+});
+
 test("placeholder blocks print and master print does not claim an application", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "我的简历" }).click();
   await page.getByTestId("open-import").click();
   await page.getByTestId("resume-paste").fill("示例科技 前端\n负责订单列表页面");
   await page.getByTestId("parse-resume").click();
-  await page.getByTestId("resume-summary").fill("性能提升 [提升 X%]");
+  await page.getByTestId("resume-summary").fill("成果 [待补充] TODO");
   await page.getByTestId("print-resume").click();
   await expect(page.getByTestId("resume-hint")).toContainText("占位符");
+  await page.getByTestId("resume-summary").fill("参与订单模块开发");
+  await expect(page.getByTestId("resume-hint")).toHaveCount(0);
 });
 
 test("resume pages stay usable at 375px", async ({ page }) => {

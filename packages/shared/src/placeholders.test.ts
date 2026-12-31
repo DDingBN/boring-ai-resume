@@ -33,4 +33,24 @@ describe("T010 placeholders", () => {
     };
     expect(findResumePlaceholders(clean)).toEqual([]);
   });
+
+  it("treats 待补充 and a standalone TODO as unfinished placeholders", () => {
+    const hits = findResumePlaceholders({
+      ...base,
+      summary: "成果 [待补充] TODO",
+      projects: [{ id: "p1", title: "订单列表", bullets: [{ id: "b1", text: "接入已有虚拟滚动组件" }] }],
+    });
+    expect(hits.some((item) => item.text.includes("待补充"))).toBe(true);
+    expect(hits.some((item) => /\bTODO\b/i.test(item.text))).toBe(true);
+  });
+
+  it("does not treat TODO as a placeholder when it is only part of another word", () => {
+    const hits = findResumePlaceholders({
+      ...base,
+      summary: "负责 mastodon 接入",
+      projects: [{ id: "p1", title: "订单列表", bullets: [{ id: "b1", text: "接入已有虚拟滚动组件" }] }],
+    });
+    expect(hits).toEqual([]);
+  });
 });
+

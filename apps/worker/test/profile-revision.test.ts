@@ -31,6 +31,33 @@ describe("T002 profile schema and revision", () => {
     expect(body.data.basics.name).toBe("");
   });
 
+  it("rejects illegal email, phone and javascript links with 400 JSON", async () => {
+    const response = await authed("/api/profile", {
+      method: "PUT",
+      body: JSON.stringify({
+        basics: {
+          name: "张三",
+          email: "not-an-email",
+          phone: "not-a-phone",
+          links: ["javascript:alert(1)"],
+        },
+        education: [],
+        work: [],
+        revision: 0,
+      }),
+    });
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type") ?? "").toContain("application/json");
+    const body = await response.json();
+    expect(body.error.code).toBe("invalid_input");
+    expect(body.error.message).toMatch(/邮箱|电话|链接/);
+
+    const current = await authed("/api/profile");
+    const saved = await current.json();
+    expect(saved.data.basics.email ?? "").toBe("");
+    expect(saved.data.revision).toBe(0);
+  });
+
   it("rejects invalid profile input", async () => {
     const response = await authed("/api/profile", {
       method: "PUT",

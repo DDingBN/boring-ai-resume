@@ -10,6 +10,34 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^[+]?[\d\s\-()]+$/;
+
+/** 邮箱可留空。非空时必须是常见邮箱格式。 */
+export function optionalEmailError(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) return null;
+  return EMAIL_RE.test(trimmed) ? null : "邮箱格式不正确";
+}
+
+/** 电话可留空。非空时只接受数字和常见分隔符，并要求足够的数字位数。 */
+export function optionalPhoneError(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) return null;
+  const digits = trimmed.replace(/\D/g, "");
+  if (!PHONE_RE.test(trimmed) || digits.length < 7 || digits.length > 15) {
+    return "电话格式不正确";
+  }
+  return null;
+}
+
+/** 个人资料链接必须是可打开的 http(s) 地址。 */
+export function profileLinkError(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return isHttpUrl(trimmed) ? null : "链接必须是 http 或 https 地址";
+}
+
 const FIELD_LABELS: Record<string, string> = {
   company: "公司",
   title: "岗位",
@@ -30,10 +58,16 @@ export function formatValidationMessage(error: ZodError, fallback: string): stri
   if (!issue) {
     return fallback;
   }
-  const field = String(issue.path[0] ?? "");
+  const field = String(issue.path.at(-1) ?? issue.path[0] ?? "");
   const label = FIELD_LABELS[field] ?? field;
+  if (issue.message && /[\u4e00-\u9fff]/.test(issue.message)) {
+    return issue.message;
+  }
   if (field === "sourceUrl") {
     return "来源链接必须是 http 或 https 地址";
+  }
+  if (field === "links") {
+    return "链接必须是 http 或 https 地址";
   }
   if (issue.code === "too_small" || issue.message.includes("Too small") || issue.message.includes(">=1")) {
     return label ? `请填写${label}` : fallback;

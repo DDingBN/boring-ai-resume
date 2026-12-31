@@ -17,10 +17,12 @@
       <div class="grid gap-2">
         <Label>电话</Label>
         <Input v-model="form.basics.phone" data-testid="profile-phone" />
+        <p v-if="phoneError" class="text-sm text-red-700" data-testid="profile-phone-error">{{ phoneError }}</p>
       </div>
       <div class="grid gap-2">
         <Label>邮箱</Label>
         <Input v-model="form.basics.email" data-testid="profile-email" />
+        <p v-if="emailError" class="text-sm text-red-700" data-testid="profile-email-error">{{ emailError }}</p>
       </div>
       <div class="grid gap-2">
         <Label>城市</Label>
@@ -29,6 +31,7 @@
       <div class="grid gap-2">
         <Label>链接（每行一个）</Label>
         <Textarea v-model="linksText" :rows="2" data-testid="profile-links" />
+        <p v-if="linksError" class="text-sm text-red-700" data-testid="profile-links-error">{{ linksError }}</p>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -136,7 +139,10 @@ import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import {
   MAX_PROJECT_MD_BYTES,
   PROJECT_ANALYSIS_PROMPT,
+  optionalEmailError,
+  optionalPhoneError,
   previewMarkdownAsText,
+  profileLinkError,
   utf8ByteLength,
   type Profile,
   type Project,
@@ -153,6 +159,9 @@ import { notify } from "../toast";
 
 const error = ref("");
 const hint = ref("");
+const emailError = ref("");
+const phoneError = ref("");
+const linksError = ref("");
 const saving = ref(false);
 const projects = ref<Project[]>([]);
 const showUpload = ref(false);
@@ -201,6 +210,19 @@ async function load() {
 
 async function save() {
   hint.value = "";
+  emailError.value = optionalEmailError(form.basics.email) ?? "";
+  phoneError.value = optionalPhoneError(form.basics.phone) ?? "";
+  linksError.value = "";
+  for (const link of linksText.value.split("\n").map((item) => item.trim()).filter(Boolean)) {
+    const message = profileLinkError(link);
+    if (message) {
+      linksError.value = message;
+      break;
+    }
+  }
+  if (emailError.value || phoneError.value || linksError.value) {
+    return;
+  }
   for (const item of form.education) {
     if (!item.school.trim()) {
       hint.value = "请填写学校";

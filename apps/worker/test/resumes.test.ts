@@ -37,6 +37,17 @@ describe("T009 master resumes", () => {
     await env.DB.prepare("DELETE FROM applications").run();
   });
 
+  it("rejects corrupt JSON instead of sending it to the model as plain text", async () => {
+    const response = await authed("/api/resumes/parse", {
+      method: "POST",
+      body: JSON.stringify({ text: "{ this is not json", source: "json" }),
+    });
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.message).toBe("JSON 文件格式损坏，无法解析");
+    expect(getModelCallCount()).toBe(0);
+  });
+
   it("parses app JSON locally and does not call the model", async () => {
     const parsed = await authed("/api/resumes/parse", {
       method: "POST",

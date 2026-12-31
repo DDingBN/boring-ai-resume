@@ -73,7 +73,15 @@ export async function extractResumeFile(file: File): Promise<ImportResult> {
       return { ok: false, message: "暂不支持这种文件。请改用 PDF、DOCX、Markdown、文本，或直接粘贴。" };
     }
 
-    if (kind === "json" && isAppResumeJson(text)) {
+    if (kind === "json") {
+      try {
+        JSON.parse(text);
+      } catch {
+        return { ok: false, message: "JSON 文件格式损坏，无法解析" };
+      }
+      if (!isAppResumeJson(text)) {
+        return { ok: false, message: "JSON 不是本应用的简历格式" };
+      }
       return { ok: true, kind, text, jsonResume: true };
     }
     const classified = classifyExtractedText(text);

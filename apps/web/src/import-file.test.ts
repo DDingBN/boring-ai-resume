@@ -34,6 +34,15 @@ describe("T007 browser import", () => {
     }
   });
 
+  it("rejects a corrupt json resume instead of treating it as plain text", async () => {
+    const file = makeTextFile("broken.json", "{ this is not json", "application/json");
+    const result = await extractResumeFile(file);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.message).toBe("JSON 文件格式损坏，无法解析");
+    }
+  });
+
   it("extracts text from a simple text PDF", async () => {
     const pdf = makeTextFile(
       "resume.pdf",

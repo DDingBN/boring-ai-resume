@@ -6,7 +6,7 @@ export type PlaceholderHit = {
   text: string;
 };
 
-const PLACEHOLDER_RE = /\[(?:提升\s*)?X%\]|\[待填写\]|待填写|提升\s*X%|TODO_METRIC/i;
+const PLACEHOLDER_RE = /\[(?:提升\s*)?X%\]|\[待填写\]|待填写|\[待补充\]|待补充|提升\s*X%|TODO_METRIC|\bTODO\b/i;
 
 function collect(targetId: string, field: string, text: string | undefined, hits: PlaceholderHit[]) {
   if (text && PLACEHOLDER_RE.test(text)) {
