@@ -1,0 +1,27 @@
+{
+  "name": "boring-ai-resume",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run --config vitest.config.ts",
+    "build": "pnpm --filter @boring-ai-resume/shared build && pnpm --filter @boring-ai-resume/web build && pnpm --filter @boring-ai-resume/worker build && pnpm --filter @boring-ai-resume/extension build",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @boring-ai-resume/worker db:migrate"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/chrome": "0.3.10",
+    "concurrently": "10.1.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "workerd"]
+  }
+}

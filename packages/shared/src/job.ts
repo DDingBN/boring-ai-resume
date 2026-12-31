@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { analysisSchema } from "./resume";
+
+const optionalText = z.string().trim().max(500).optional();
+
+/** 手动粘贴或插件移交时的岗位输入。正文必填，来源链接可空。 */
+export const jobCreateSchema = z.object({
+  company: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(200),
+  jdText: z.string().trim().min(1).max(100_000),
+  source: optionalText,
+  sourceUrl: z.string().trim().max(2000).optional(),
+  sourceJobId: z.string().trim().max(200).optional(),
+  salary: optionalText,
+  city: optionalText,
+});
+
+export const jobPatchSchema = z.object({
+  company: z.string().trim().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
+  jdText: z.string().trim().min(1).max(100_000).optional(),
+  source: optionalText,
+  sourceUrl: z.string().trim().max(2000).optional(),
+  salary: optionalText,
+  city: optionalText,
+  revision: z.number().int().positive(),
+  /** 正文有变化时必须由用户明确确认，避免悄悄覆盖旧 JD。 */
+  confirmJdUpdate: z.boolean().optional(),
+});
+
+export const jobSchema = z.object({
+  id: z.string().min(1),
+  company: z.string(),
+  title: z.string(),
+  jdText: z.string(),
+  source: z.string().nullable(),
+  sourceUrl: z.string().nullable(),
+  dedupeKey: z.string().nullable(),
+  salary: z.string().nullable(),
+  city: z.string().nullable(),
+  jdRevision: z.number().int().positive(),
+  analysis: analysisSchema.nullable(),
+  analysisRevision: z.number().int().nullable(),
+  revision: z.number().int().positive(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  appliedDate: z.string().nullable(),
+});
+
+export const jobSaveResultSchema = z.object({
+  job: jobSchema,
+  duplicate: z.boolean(),
+  jdChanged: z.boolean(),
+  similar: z.array(jobSchema),
+});
+
+export type JobCreate = z.infer<typeof jobCreateSchema>;
+export type JobPatch = z.infer<typeof jobPatchSchema>;
+export type Job = z.infer<typeof jobSchema>;
+export type JobSaveResult = z.infer<typeof jobSaveResultSchema>;
