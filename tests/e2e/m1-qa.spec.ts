@@ -34,7 +34,9 @@ test("login errors distinguish empty, invalid, and unauthorized emails", async (
 test("job form marks required fields and rejects illegal source URLs", async ({ page }) => {
   await login(page);
   await page.getByTestId("open-create-job").click();
-  await expect(page.getByText("公司", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "手动新增岗位" })).toBeVisible();
+  // 必填星号和“公司”在同一个标签里，不能再按整段文本精确匹配“公司”。
+  await expect(page.getByRole("dialog", { name: "手动新增岗位" }).getByText("公司")).toBeVisible();
   await page.getByTestId("save-job").click();
   await expect(page.getByTestId("job-save-hint")).toHaveText("请填写公司");
 

@@ -7,9 +7,19 @@ async function login(page: import("@playwright/test").Page) {
   await expect(page.getByRole("heading", { name: "岗位库" })).toBeVisible();
 }
 
+async function openProfile(page: import("@playwright/test").Page) {
+  // 等资料读完再填写，避免后到的加载结果把刚输入的姓名盖掉。
+  const loaded = page.waitForResponse(
+    (response) => response.url().includes("/api/profile") && response.request().method() === "GET" && response.ok(),
+  );
+  await page.getByRole("link", { name: "个人资料" }).click();
+  await loaded;
+  await expect(page.getByTestId("profile-name")).toBeVisible();
+}
+
 test("profile can be saved and projects upload stays disabled", async ({ page }) => {
   await login(page);
-  await page.getByRole("link", { name: "个人资料" }).click();
+  await openProfile(page);
   await page.getByTestId("profile-name").fill("张三");
   await page.getByTestId("profile-city").fill("上海");
   await page.getByTestId("add-work").click();
@@ -52,7 +62,7 @@ test("paste import works without project markdown and survives refresh", async (
 
 test("profile rejects illegal email, phone and javascript links", async ({ page }) => {
   await login(page);
-  await page.getByRole("link", { name: "个人资料" }).click();
+  await openProfile(page);
   await page.getByTestId("profile-email").fill("not-an-email");
   await page.getByTestId("profile-phone").fill("not-a-phone");
   await page.getByTestId("profile-links").fill("javascript:alert(1)");

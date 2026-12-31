@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M2 开发完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
 | 当前任务 | M2 验收返工已完成，等待测试负责人复测 |
-| 最近一次验证 | Node 22 下 `pnpm typecheck`、未 build 的 `pnpm test`（97）、`pnpm build`、`pnpm test:e2e`（15）通过。远程 CI 在 `6fa9cf8` 通过 |
+| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（97）、`pnpm build` 通过。`pnpm test:e2e` 以 1 个 worker 连跑两遍，各 15 条通过。远程 CI 待本轮推送 |
 | 下一个能体验的结果 | 不上传项目 MD 也能导入旧简历、改一行、保存、刷新并预览打印 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。真实模型与打印 PDF 仍未联调 |
 
@@ -148,7 +148,7 @@
 | Chrome / BOSS 直聘 | 现场点击已打开岗位，校对、保存、重开，不自动投递 | 未验证 |
 | Notion | 经授权的测试页面核对字段与重试，保留手写内容 | 未验证 |
 | 浏览器打印 | 查看实际中文 PDF，检查长段落、分页及无审核标记 | 部分通过：本地预览和占位符拦截已测。真实系统打印对话框与 PDF 分页未人工验收 |
-| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | M2 验收返工后 `6fa9cf8` 的 GitHub Actions `CI / check` 通过 |
+| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `6fa9cf8` 通过。`5f12f8c` 的 E2E 因并行 worker 覆盖单行 profile 失败，已改为串行，待本轮 CI |
 
 ### 工作记录模板
 
