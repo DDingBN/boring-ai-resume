@@ -41,11 +41,18 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
   await page.getByTestId("save-job").click();
   await expect(page.getByTestId("analyze-jd")).toBeVisible();
+  await expect(page.getByText("来源：手动粘贴")).toBeVisible();
+  await expect(page.getByTestId("tailor-need-analysis")).toHaveText("请先分析 JD 后再开始定制");
   await page.getByTestId("analyze-jd").click();
   await expect(page.getByTestId("jd-analysis")).toBeVisible();
   await expect(page.getByTestId("start-tailor")).toBeVisible();
+  const tailorBox = await page.getByTestId("start-tailor").boundingBox();
+  expect(tailorBox?.width ?? 0).toBeLessThan(240);
   await page.getByTestId("start-tailor").click();
   await expect(page.getByTestId("review-panel")).toBeVisible();
+  const diffText = await page.getByTestId("suggestion-diff").innerText();
+  expect(diffText.split("参与订单模块开发").length - 1).toBe(1);
+  expect(diffText.split("定位长列表瓶颈并接入已有虚拟滚动组件").length - 1).toBe(1);
 
   await page.getByTestId("export-job").click();
   await expect(page.getByTestId("version-list")).toContainText("V1");
@@ -54,7 +61,11 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   await page.getByTestId("export-job").click();
   await expect(page.getByTestId("version-list")).toContainText("V2");
 
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByTestId("record-application").click();
+  const confirmBox = await page.getByTestId("confirm-application").boundingBox();
+  expect(confirmBox).toBeTruthy();
+  expect((confirmBox?.y ?? 0) + (confirmBox?.height ?? 0)).toBeLessThanOrEqual(800);
   const versionSelect = page.getByTestId("apply-version");
   const labels = await versionSelect.locator("option").allTextContents();
   const v1Index = labels.findIndex((label) => label.includes("V1"));
@@ -84,4 +95,22 @@ test("job detail stays usable at 375px", async ({ page }) => {
   const box = await page.getByTestId("analyze-jd").boundingBox();
   expect(box).toBeTruthy();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("opening a new job detail does not request missing draft or application", async ({ page }) => {
+  const missing: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 404 && /\/api\/jobs\/[^/]+\/(draft|application)$/.test(response.url())) {
+      missing.push(response.url());
+    }
+  });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("空状态科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("analyze-jd")).toBeVisible();
+  await expect(page.getByTestId("tailor-need-analysis")).toBeVisible();
+  expect(missing).toEqual([]);
 });

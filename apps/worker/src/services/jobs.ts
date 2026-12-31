@@ -12,7 +12,7 @@ import {
 } from "@boring-ai-resume/shared";
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { applications, jobs } from "../db/schema";
+import { applications, drafts, jobs } from "../db/schema";
 import type { DeepSeekClient } from "../deepseek/client";
 import { nowIso } from "../http";
 import { recordModelCall } from "../model-calls";
@@ -196,6 +196,7 @@ export async function patchJob(db: D1Database, id: string, input: unknown): Prom
 async function toJob(db: D1Database, row: typeof jobs.$inferSelect): Promise<Job> {
   const orm = drizzle(db);
   const application = await orm.select().from(applications).where(eq(applications.jobId, row.id)).get();
+  const draft = await orm.select({ id: drafts.id }).from(drafts).where(eq(drafts.jobId, row.id)).get();
   return jobSchema.parse({
     id: row.id,
     company: row.company,
@@ -214,6 +215,7 @@ async function toJob(db: D1Database, row: typeof jobs.$inferSelect): Promise<Job
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     appliedDate: application?.appliedDate ?? null,
+    hasDraft: Boolean(draft),
   });
 }
 

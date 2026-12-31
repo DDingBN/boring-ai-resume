@@ -4,7 +4,7 @@
     <Alert v-if="error" variant="error">{{ error }}</Alert>
     <template v-else-if="job">
       <h1 class="no-print text-2xl font-semibold leading-snug break-words">{{ job.company }} · {{ job.title }}</h1>
-      <p class="no-print text-sm text-neutral-500">来源：{{ job.source || "手动粘贴" }}　最近保存：{{ formatLocalTime(job.updatedAt) }}</p>
+      <p class="no-print text-sm text-neutral-500">来源：{{ sourceLabel(job.source) }}　最近保存：{{ formatLocalTime(job.updatedAt) }}</p>
       <p v-if="job.appliedDate" class="no-print text-sm" data-testid="applied-date">
         已记录投递：{{ job.appliedDate }}
         <span v-if="appliedVersionNo"> · 实际版本 V{{ appliedVersionNo }}</span>
@@ -19,6 +19,9 @@
         <Button data-testid="analyze-jd" :loading="analyzing" @click="analyze">分析 JD</Button>
       </div>
       <p v-if="hint" class="no-print text-sm text-neutral-600" data-testid="job-hint">{{ hint }}</p>
+      <p v-if="!job.analysis || job.analysisStale" class="no-print text-sm text-neutral-600" data-testid="tailor-need-analysis">
+        请先分析 JD 后再开始定制
+      </p>
 
       <section v-if="job.analysis" class="no-print grid gap-3 rounded-xl border border-neutral-200 bg-white p-4" data-testid="jd-analysis">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -55,7 +58,7 @@
         <select v-else v-model="resumeId" data-testid="resume-select" class="h-9 rounded-md border border-neutral-200 px-3 text-sm">
           <option v-for="item in resumes" :key="item.id" :value="item.id">{{ item.name }}{{ item.isDefault ? "（默认）" : "" }}</option>
         </select>
-        <Button data-testid="start-tailor" :disabled="!resumeId || tailoring" :loading="tailoring" @click="startTailor">
+        <Button data-testid="start-tailor" class="w-full md:w-fit" :disabled="!resumeId || tailoring" :loading="tailoring" @click="startTailor">
           开始定制
         </Button>
       </section>
@@ -103,13 +106,15 @@
       <A4Preview v-if="previewResume" :resume="previewResume" />
     </template>
 
-    <Dialog v-model:open="showApply" title="记录投递" :fullscreen="isNarrow">
-      <p class="text-sm">请确认实际投出的版本和日期。确认前不会写入 Notion。</p>
-      <p class="text-sm" data-testid="apply-job-label">{{ job?.company }} · {{ job?.title }}</p>
-      <select v-model="applyVersionId" data-testid="apply-version" class="h-9 rounded-md border border-neutral-200 px-3 text-sm">
-        <option v-for="item in versions" :key="item.id" :value="item.id">V{{ item.versionNo }}</option>
-      </select>
-      <Input v-model="applyDate" data-testid="apply-date" />
+    <Dialog v-model:open="showApply" title="记录投递" :fullscreen="isNarrow" pinned>
+      <template #toolbar>
+        <p class="text-sm">请确认实际投出的版本和日期。确认前不会写入 Notion。</p>
+        <p class="text-sm" data-testid="apply-job-label">{{ job?.company }} · {{ job?.title }}</p>
+        <select v-model="applyVersionId" data-testid="apply-version" class="h-9 rounded-md border border-neutral-200 px-3 text-sm">
+          <option v-for="item in versions" :key="item.id" :value="item.id">V{{ item.versionNo }}</option>
+        </select>
+        <Input v-model="applyDate" data-testid="apply-date" />
+      </template>
       <A4Preview v-if="selectedApplyResume" :resume="selectedApplyResume" />
       <template #footer>
         <Button variant="outline" @click="showApply = false">取消</Button>
@@ -144,6 +149,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import A4Preview from "../components/A4Preview.vue";
 import { api } from "../api";
+import { diffParts } from "../diff-parts";
+import { sourceLabel } from "../source-label";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
 
@@ -172,39 +179,6 @@ const jdChanged = computed(() => Boolean(job.value && jdText.value !== job.value
 const previewResume = computed(() => snapshot.value ?? draft.value?.preview ?? null);
 const appliedVersionNo = computed(() => versions.value.find((item) => item.id === application.value?.versionId)?.versionNo ?? null);
 const selectedApplyResume = computed(() => versions.value.find((item) => item.id === applyVersionId.value)?.body ?? null);
-
-function diffParts(before: string, after: string) {
-  const parts: Array<{ type: "same" | "add" | "del"; text: string }> = [];
-  let left = 0;
-  let right = 0;
-  while (left < before.length && right < after.length) {
-    if (before[left] === after[right]) {
-      const start = left;
-      while (left < before.length && right < after.length && before[left] === after[right]) {
-        left += 1;
-        right += 1;
-      }
-      parts.push({ type: "same", text: before.slice(start, left) });
-      continue;
-    }
-    const nextAfter = after.indexOf(before[left] ?? "", right);
-    const nextBefore = before.indexOf(after[right] ?? "", left);
-    if (nextAfter >= 0 && (nextBefore < 0 || nextAfter - right <= nextBefore - left)) {
-      parts.push({ type: "add", text: after.slice(right, nextAfter) });
-      right = nextAfter;
-    } else if (nextBefore >= 0) {
-      parts.push({ type: "del", text: before.slice(left, nextBefore) });
-      left = nextBefore;
-    } else {
-      parts.push({ type: "del", text: before.slice(left) });
-      parts.push({ type: "add", text: after.slice(right) });
-      break;
-    }
-  }
-  if (left < before.length) parts.push({ type: "del", text: before.slice(left) });
-  if (right < after.length) parts.push({ type: "add", text: after.slice(right) });
-  return parts;
-}
 
 function beforeText(item: StoredSuggestion) {
   if (!draft.value) return "";
@@ -244,15 +218,15 @@ async function load() {
     jdText.value = job.value.jdText;
     resumes.value = await api<ResumeRecord[]>("/api/resumes");
     resumeId.value = resumes.value.find((item) => item.isDefault)?.id ?? resumes.value[0]?.id ?? "";
-    try {
+    if (job.value.hasDraft) {
       draft.value = await api<DraftRecord>(`/api/jobs/${job.value.id}/draft`);
-    } catch {
+    } else {
       draft.value = null;
     }
     versions.value = await api<ResumeVersion[]>(`/api/jobs/${job.value.id}/versions`);
-    try {
+    if (job.value.appliedDate) {
       application.value = await api<ApplicationRecord>(`/api/jobs/${job.value.id}/application`);
-    } catch {
+    } else {
       application.value = null;
     }
   } catch (err) {

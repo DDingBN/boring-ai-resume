@@ -56,6 +56,7 @@ export const jobSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   appliedDate: z.string().nullable(),
+  hasDraft: z.boolean(),
 });
 
 export const jobAnalyzeSchema = z.object({

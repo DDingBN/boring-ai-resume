@@ -83,6 +83,26 @@ describe("T014-T016 review, snapshot and application", () => {
     await env.DB.prepare("DELETE FROM projects").run();
   });
 
+  it("reports draft presence on the job so empty detail pages need not probe 404 routes", async () => {
+    const created = (await (await authed("/api/jobs", {
+      method: "POST",
+      body: JSON.stringify({
+        company: "空状态科技",
+        title: "前端",
+        jdText: "负责 Vue3 页面开发。",
+      }),
+    })).json()).data.job;
+    const emptyDetail = (await (await authed(`/api/jobs/${created.id}`)).json()).data;
+    expect(emptyDetail.hasDraft).toBe(false);
+    expect(emptyDetail.appliedDate).toBeNull();
+    expect((await authed(`/api/jobs/${created.id}/draft`)).status).toBe(404);
+    expect((await authed(`/api/jobs/${created.id}/application`)).status).toBe(404);
+
+    const { job } = await setupJob();
+    const readyDetail = (await (await authed(`/api/jobs/${job.id}`)).json()).data;
+    expect(readyDetail.hasDraft).toBe(true);
+  });
+
   it("persists review decisions and rejects a stale draft revision", async () => {
     const { job, resume, draft } = await setupJob();
     const suggestionId = draft.suggestions[0]?.id;
