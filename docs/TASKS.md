@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M2 开发完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
 | 当前任务 | M2 收尾完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
-| 最近一次验证 | Node 22 下未 build 的 `pnpm test`（88）、`pnpm typecheck`、`pnpm build`、`pnpm test:e2e`（12）通过。`5ea6bbf` 的远程 CI 通过。`28e61c7` 的 E2E 因并行用例共用岗位库失败，去重断言已改为只核对本用例岗位 |
+| 最近一次验证 | Node 22 下未 build 的 `pnpm test`（88）、`pnpm typecheck`、`pnpm build`、`pnpm test:e2e`（12）通过。远程 CI 在 `0435caa` 通过 |
 | 下一个能体验的结果 | 不上传项目 MD 也能导入旧简历、改一行、保存、刷新并预览打印 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。真实模型与打印 PDF 仍未联调 |
 
@@ -148,7 +148,7 @@
 | Chrome / BOSS 直聘 | 现场点击已打开岗位，校对、保存、重开，不自动投递 | 未验证 |
 | Notion | 经授权的测试页面核对字段与重试，保留手写内容 | 未验证 |
 | 浏览器打印 | 查看实际中文 PDF，检查长段落、分页及无审核标记 | 部分通过：本地预览和占位符拦截已测。真实系统打印对话框与 PDF 分页未人工验收 |
-| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `5ea6bbf` 通过。`28e61c7` 的 E2E 去重计数受并行写入影响失败，修复后待本轮 CI |
+| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `28e61c7` 失败后已修复去重断言。`0435caa` 的 GitHub Actions `CI / check` 通过 |
 
 ### 工作记录模板
 
@@ -169,4 +169,4 @@
 | T008 / 2026-12-31 | DeepSeek 客户端模块不存在 | 四任务分离。mock 为默认。覆盖脱敏、超长、超时、空响应、截断、429。失败不写母版表 | 不适用 | 初审 4 个 P1。返工后关闭输入上限和联系方式丢弃。再修 tailor 结构、虚构百分比和 tailor 脱敏后，复查确认无剩余 P0/P1。A05 仍待 T012 | 真实 DeepSeek 未联调 |
 | T009 / 2026-12-31 | `/api/resumes` 返回 404 | JSON 导入 0 次模型调用。生成排除停用/排除项目。预览后才保存，支持复制改名默认删除 | 不适用 | 不适用 | 待测试负责人验收 |
 | T010 / 2026-12-31 | 母版页只有占位说明 | 单一 A4 预览，占位符阻止打印，打印样式隐藏按钮。母版打印不写 applications | 不适用 | 不适用 | 真实中文 PDF 分页待人工验收 |
-| T010b / 2026-12-31 | 页面仍依赖 Element Plus | 去掉 Element Plus，改用 Reka UI + TailwindCSS。本地 `pnpm test` 88、`pnpm test:e2e` 12 通过。Toast 改到右下角，避免挡住导航 | 不适用 | 不适用 | 远程 CI 在 `5ea6bbf` 通过。里程碑验收仍待 Grok Bot |
+| T010b / 2026-12-31 | 页面仍依赖 Element Plus | 去掉 Element Plus，改用 Reka UI + TailwindCSS。本地 `pnpm test` 88、`pnpm test:e2e` 12 通过。Toast 改到右下角，避免挡住导航 | 不适用 | 不适用 | 远程 CI 在 `0435caa` 通过。里程碑验收仍待 Grok Bot |
