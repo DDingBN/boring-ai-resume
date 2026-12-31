@@ -33,4 +33,40 @@ describe("T007 browser import", () => {
       expect(result.message).toMatch(/扫描|粘贴|正文/);
     }
   });
+
+  it("extracts text from a simple text PDF", async () => {
+    const pdf = makeTextFile(
+      "resume.pdf",
+      `%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 144] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 55 >>
+stream
+BT /F1 18 Tf 20 80 Td (Order list resume) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+trailer
+<< /Size 6 /Root 1 0 R >>
+%%EOF
+`,
+      "application/pdf",
+    );
+    const result = await extractResumeFile(pdf);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.kind).toBe("pdf");
+      expect(result.text).toContain("Order list resume");
+    }
+  });
 });

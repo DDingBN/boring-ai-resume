@@ -14,12 +14,19 @@ function extOf(name: string): string {
   return name.split(".").pop()?.toLowerCase() ?? "";
 }
 
-async function extractPdf(file: File): Promise<string> {
-  const pdfjs = await import("pdfjs-dist");
-  if (typeof window !== "undefined") {
-    const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+async function loadPdfJs() {
+  // 浏览器走默认构建。Node 22 没有 Promise.try，官方要求改用 legacy 构建，否则解析会挂起。
+  if (typeof window === "undefined") {
+    return import("pdfjs-dist/legacy/build/pdf.mjs");
   }
+  const pdfjs = await import("pdfjs-dist");
+  const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  return pdfjs;
+}
+
+async function extractPdf(file: File): Promise<string> {
+  const pdfjs = await loadPdfJs();
   const data = new Uint8Array(await file.arrayBuffer());
   const doc = await pdfjs.getDocument({ data, disableWorker: typeof window === "undefined" } as never).promise;
   const pages: string[] = [];
