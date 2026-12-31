@@ -1,118 +1,133 @@
 <template>
-  <section>
-    <div class="header">
-      <h1>个人资料</h1>
-      <el-button type="primary" data-testid="save-profile" :loading="saving" @click="save">保存资料</el-button>
+  <section class="grid gap-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-semibold">个人资料</h1>
+      <Button data-testid="save-profile" :loading="saving" @click="save">保存资料</Button>
     </div>
-    <p>没有完整资料也可以先保存。姓名和联系方式由你本人维护，生成简历时模型不能改写。</p>
-    <el-alert v-if="error" :title="error" type="error" show-icon />
-    <p v-if="hint" class="hint" data-testid="profile-hint">{{ hint }}</p>
+    <p class="text-sm text-neutral-500">没有完整资料也可以先保存。姓名和联系方式由你本人维护，生成简历时模型不能改写。</p>
+    <Alert v-if="error" variant="error">{{ error }}</Alert>
+    <p v-if="hint" class="text-sm text-amber-800" data-testid="profile-hint">{{ hint }}</p>
 
-    <el-form label-position="top" class="block">
-      <h2>基础资料</h2>
-      <el-form-item label="姓名">
-        <el-input v-model="form.basics.name" data-testid="profile-name" />
-      </el-form-item>
-      <el-form-item label="电话">
-        <el-input v-model="form.basics.phone" data-testid="profile-phone" />
-      </el-form-item>
-      <el-form-item label="邮箱">
-        <el-input v-model="form.basics.email" data-testid="profile-email" />
-      </el-form-item>
-      <el-form-item label="城市">
-        <el-input v-model="form.basics.city" data-testid="profile-city" />
-      </el-form-item>
-      <el-form-item label="链接（每行一个）">
-        <el-input v-model="linksText" type="textarea" :rows="2" data-testid="profile-links" />
-      </el-form-item>
-
-      <div class="header section-head">
-        <h2>教育经历</h2>
-        <el-button data-testid="add-education" @click="addEducation">添加教育经历</el-button>
+    <form class="grid gap-4 rounded-xl border border-neutral-200 bg-white p-4 md:p-5">
+      <h2 class="text-lg font-semibold">基础资料</h2>
+      <div class="grid gap-2">
+        <Label>姓名</Label>
+        <Input v-model="form.basics.name" data-testid="profile-name" />
       </div>
-      <div v-for="(item, index) in form.education" :key="item.id" class="card">
-        <el-form-item label="学校" required>
-          <el-input v-model="item.school" :data-testid="`edu-school-${index}`" />
-        </el-form-item>
-        <el-form-item label="学历">
-          <el-input v-model="item.degree" />
-        </el-form-item>
-        <el-form-item label="时间">
-          <el-input v-model="item.period" />
-        </el-form-item>
-        <el-form-item label="补充说明">
-          <el-input v-model="item.details" type="textarea" :rows="2" />
-        </el-form-item>
-        <el-button text type="danger" @click="form.education.splice(index, 1)">删除这条教育经历</el-button>
+      <div class="grid gap-2">
+        <Label>电话</Label>
+        <Input v-model="form.basics.phone" data-testid="profile-phone" />
+      </div>
+      <div class="grid gap-2">
+        <Label>邮箱</Label>
+        <Input v-model="form.basics.email" data-testid="profile-email" />
+      </div>
+      <div class="grid gap-2">
+        <Label>城市</Label>
+        <Input v-model="form.basics.city" data-testid="profile-city" />
+      </div>
+      <div class="grid gap-2">
+        <Label>链接（每行一个）</Label>
+        <Textarea v-model="linksText" :rows="2" data-testid="profile-links" />
       </div>
 
-      <div class="header section-head">
-        <h2>工作经历</h2>
-        <el-button data-testid="add-work" @click="addWork">添加工作经历</el-button>
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <h2 class="text-lg font-semibold">教育经历</h2>
+        <Button variant="outline" data-testid="add-education" @click="addEducation">添加教育经历</Button>
       </div>
-      <div v-for="(item, index) in form.work" :key="item.id" class="card">
-        <el-form-item label="公司" required>
-          <el-input v-model="item.company" :data-testid="`work-company-${index}`" />
-        </el-form-item>
-        <el-form-item label="岗位">
-          <el-input v-model="item.title" />
-        </el-form-item>
-        <el-form-item label="任职时间">
-          <el-input v-model="item.period" />
-        </el-form-item>
-        <el-form-item label="职责">
-          <el-input v-model="item.responsibilities" type="textarea" :rows="3" />
-        </el-form-item>
-        <el-form-item label="补充说明">
-          <el-input v-model="item.notes" type="textarea" :rows="2" />
-        </el-form-item>
-        <el-button text type="danger" @click="form.work.splice(index, 1)">删除这条工作经历</el-button>
-      </div>
-    </el-form>
-
-    <div class="header block">
-      <h2>项目档案</h2>
-      <div class="actions">
-        <el-button data-testid="copy-prompt" @click="copyPrompt">复制项目分析提示词</el-button>
-        <el-button type="primary" data-testid="open-upload-project" @click="openUpload">上传项目 MD</el-button>
-      </div>
-    </div>
-    <el-empty v-if="projects.length === 0" description="还没有项目档案。没有 MD 也可以先导入旧简历。" />
-    <div v-else class="project-list">
-      <article v-for="project in projects" :key="project.id" class="card" :data-testid="`project-${project.id}`">
-        <div class="header">
-          <strong>{{ project.name }}</strong>
-          <span>{{ project.enabled ? "已启用" : "未启用" }} · {{ formatLocalTime(project.updatedAt) }}</span>
+      <div v-for="(item, index) in form.education" :key="item.id" class="grid gap-3 rounded-lg border border-neutral-200 p-3">
+        <div class="grid gap-2">
+          <Label required>学校</Label>
+          <Input v-model="item.school" :data-testid="`edu-school-${index}`" />
         </div>
-        <pre class="md-preview" data-testid="project-preview">{{ previewMarkdownAsText(project.markdown) }}</pre>
-        <div class="actions">
-          <el-button @click="downloadProject(project)">下载</el-button>
-          <el-button @click="startReplace(project)">替换</el-button>
-          <el-button v-if="!project.enabled" type="primary" @click="enableProject(project)">确认贡献并启用</el-button>
-          <el-button v-else @click="disableProject(project)">停用</el-button>
-          <el-button type="danger" text @click="removeProject(project)">删除</el-button>
+        <div class="grid gap-2">
+          <Label>学历</Label>
+          <Input v-model="item.degree" />
         </div>
-      </article>
-    </div>
+        <div class="grid gap-2">
+          <Label>时间</Label>
+          <Input v-model="item.period" />
+        </div>
+        <div class="grid gap-2">
+          <Label>补充说明</Label>
+          <Textarea v-model="item.details" :rows="2" />
+        </div>
+        <Button variant="ghost" class="w-fit text-red-700" @click="form.education.splice(index, 1)">删除这条教育经历</Button>
+      </div>
 
-    <el-dialog v-model="showUpload" title="上传项目 Markdown" :fullscreen="isNarrow" class="wide-dialog">
-      <el-form label-position="top">
-        <el-form-item label="项目名称" required>
-          <el-input v-model="uploadName" data-testid="project-name" />
-        </el-form-item>
-        <el-form-item label="Markdown 文件" required>
-          <input data-testid="project-file" type="file" accept=".md,text/markdown,text/plain" @change="onProjectFile" />
-        </el-form-item>
-        <el-form-item label="预览">
-          <pre class="md-preview">{{ previewMarkdownAsText(uploadMarkdown) }}</pre>
-        </el-form-item>
-      </el-form>
-      <p v-if="uploadHint" class="hint" data-testid="project-upload-hint">{{ uploadHint }}</p>
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <h2 class="text-lg font-semibold">工作经历</h2>
+        <Button variant="outline" data-testid="add-work" @click="addWork">添加工作经历</Button>
+      </div>
+      <div v-for="(item, index) in form.work" :key="item.id" class="grid gap-3 rounded-lg border border-neutral-200 p-3">
+        <div class="grid gap-2">
+          <Label required>公司</Label>
+          <Input v-model="item.company" :data-testid="`work-company-${index}`" />
+        </div>
+        <div class="grid gap-2">
+          <Label>岗位</Label>
+          <Input v-model="item.title" />
+        </div>
+        <div class="grid gap-2">
+          <Label>任职时间</Label>
+          <Input v-model="item.period" />
+        </div>
+        <div class="grid gap-2">
+          <Label>职责</Label>
+          <Textarea v-model="item.responsibilities" :rows="3" />
+        </div>
+        <div class="grid gap-2">
+          <Label>补充说明</Label>
+          <Textarea v-model="item.notes" :rows="2" />
+        </div>
+        <Button variant="ghost" class="w-fit text-red-700" @click="form.work.splice(index, 1)">删除这条工作经历</Button>
+      </div>
+    </form>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-semibold">项目档案</h2>
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" data-testid="copy-prompt" @click="copyPrompt">复制项目分析提示词</Button>
+        <Button data-testid="open-upload-project" @click="openUpload">上传项目 MD</Button>
+      </div>
+    </div>
+    <div v-if="projects.length === 0" class="rounded-lg border border-dashed border-neutral-200 bg-white px-4 py-8 text-center text-sm text-neutral-500">
+      还没有项目档案。没有 MD 也可以先导入旧简历。
+    </div>
+    <article v-for="project in projects" :key="project.id" class="grid gap-3 rounded-xl border border-neutral-200 bg-white p-4" :data-testid="`project-${project.id}`">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <strong>{{ project.name }}</strong>
+        <span class="text-sm text-neutral-500">{{ project.enabled ? "已启用" : "未启用" }} · {{ formatLocalTime(project.updatedAt) }}</span>
+      </div>
+      <pre class="md-preview max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-neutral-50 p-3 text-sm" data-testid="project-preview">{{ previewMarkdownAsText(project.markdown) }}</pre>
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" @click="downloadProject(project)">下载</Button>
+        <Button variant="outline" @click="startReplace(project)">替换</Button>
+        <Button v-if="!project.enabled" @click="enableProject(project)">确认贡献并启用</Button>
+        <Button v-else variant="outline" @click="disableProject(project)">停用</Button>
+        <Button variant="ghost" class="text-red-700" @click="removeProject(project)">删除</Button>
+      </div>
+    </article>
+
+    <Dialog v-model:open="showUpload" title="上传项目 Markdown" :fullscreen="isNarrow">
+      <div class="grid gap-2">
+        <Label required>项目名称</Label>
+        <Input v-model="uploadName" data-testid="project-name" />
+      </div>
+      <div class="grid gap-2">
+        <Label required>Markdown 文件</Label>
+        <input data-testid="project-file" type="file" accept=".md,text/markdown,text/plain" @change="onProjectFile" />
+      </div>
+      <div class="grid gap-2">
+        <Label>预览</Label>
+        <pre class="md-preview max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-neutral-50 p-3 text-sm" data-testid="project-preview">{{ previewMarkdownAsText(uploadMarkdown) }}</pre>
+      </div>
+      <p v-if="uploadHint" class="text-sm text-amber-800" data-testid="project-upload-hint">{{ uploadHint }}</p>
       <template #footer>
-        <el-button @click="showUpload = false">取消</el-button>
-        <el-button type="primary" data-testid="save-project" @click="saveProject">保存为未启用</el-button>
+        <Button variant="outline" @click="showUpload = false">取消</Button>
+        <Button data-testid="save-project" @click="saveProject">保存为未启用</Button>
       </template>
-    </el-dialog>
+    </Dialog>
   </section>
 </template>
 
@@ -126,6 +141,12 @@ import {
   type Profile,
   type Project,
 } from "@boring-ai-resume/shared";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "../api";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
@@ -327,35 +348,3 @@ onMounted(() => {
 });
 onUnmounted(() => window.removeEventListener("resize", onResize));
 </script>
-
-<style scoped>
-.header, .actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.block { margin-top: 20px; }
-.card {
-  margin: 12px 0;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-.md-preview {
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: #f8fafc;
-  padding: 12px;
-  max-height: 240px;
-  overflow: auto;
-}
-.hint { color: #92400e; }
-h1, h2 { margin: 0; }
-.section-head { margin: 20px 0 8px; }
-</style>
-<style>
-.wide-dialog { max-width: calc(100vw - 24px); }
-</style>

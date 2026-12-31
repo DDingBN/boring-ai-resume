@@ -1,96 +1,107 @@
 <template>
-  <section>
-    <div class="header">
-      <h1>我的简历</h1>
-      <div class="actions">
-        <el-button data-testid="open-import" @click="openImport">导入旧简历</el-button>
-        <el-button type="primary" data-testid="open-generate" @click="openGenerate">从资料生成</el-button>
+  <section class="grid gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-semibold">我的简历</h1>
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" data-testid="open-import" @click="openImport">导入旧简历</Button>
+        <Button data-testid="open-generate" @click="openGenerate">从资料生成</Button>
       </div>
     </div>
-    <p>没有项目 MD 也可以导入。解析结果会先进入预览，确认后才保存。</p>
-    <el-alert v-if="error" :title="error" type="error" show-icon />
-    <el-empty v-if="!loading && resumes.length === 0" data-testid="resume-empty" description="还没有母版简历" />
-    <div v-else class="list">
-      <article v-for="item in resumes" :key="item.id" class="card">
-        <div class="header">
-          <strong>{{ item.name }}</strong>
-          <span>{{ item.isDefault ? "默认 · " : "" }}{{ formatLocalTime(item.updatedAt) }}</span>
-        </div>
-        <div class="actions">
-          <el-button type="primary" @click="$router.push(`/resumes/${item.id}`)">编辑预览</el-button>
-          <el-button @click="copyResume(item)">复制</el-button>
-          <el-button @click="renameResume(item)">改名</el-button>
-          <el-button v-if="!item.isDefault" @click="setDefault(item)">设为默认</el-button>
-          <el-button type="danger" text @click="removeResume(item)">删除</el-button>
-        </div>
-      </article>
+    <p class="text-sm text-neutral-500">没有项目 MD 也可以导入。解析结果会先进入预览，确认后才保存。</p>
+    <Alert v-if="error" variant="error">{{ error }}</Alert>
+    <div
+      v-if="!loading && resumes.length === 0"
+      data-testid="resume-empty"
+      class="rounded-lg border border-dashed border-neutral-200 bg-white px-4 py-10 text-center text-sm text-neutral-500"
+    >
+      还没有母版简历
     </div>
+    <article v-for="item in resumes" :key="item.id" class="grid gap-3 rounded-xl border border-neutral-200 bg-white p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <strong>{{ item.name }}</strong>
+        <span class="text-sm text-neutral-500">{{ item.isDefault ? "默认 · " : "" }}{{ formatLocalTime(item.updatedAt) }}</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Button @click="$router.push(`/resumes/${item.id}`)">编辑预览</Button>
+        <Button variant="outline" @click="copyResume(item)">复制</Button>
+        <Button variant="outline" @click="renameResume(item)">改名</Button>
+        <Button v-if="!item.isDefault" variant="outline" @click="setDefault(item)">设为默认</Button>
+        <Button variant="ghost" class="text-red-700" @click="removeResume(item)">删除</Button>
+      </div>
+    </article>
 
-    <el-dialog v-model="showImport" title="导入旧简历" :fullscreen="isNarrow" class="wide-dialog">
-      <p>支持文本 PDF、DOCX、Markdown、粘贴和本应用 JSON。原始文件只在浏览器解析。</p>
-      <p class="hint">整理时会把去掉联系方式后的职业文本发给模型。测试和默认本地环境使用模拟结果。</p>
+    <Dialog v-model:open="showImport" title="导入旧简历" :fullscreen="isNarrow">
+      <p class="text-sm text-neutral-600">支持文本 PDF、DOCX、Markdown、粘贴和本应用 JSON。原始文件只在浏览器解析。</p>
+      <p class="text-sm text-amber-800">整理时会把去掉联系方式后的职业文本发给模型。测试和默认本地环境使用模拟结果。</p>
       <input data-testid="resume-file" type="file" accept=".pdf,.docx,.md,.txt,.json" @change="onFile" />
-      <el-input
+      <Textarea
         v-model="importText"
-        class="block"
-        type="textarea"
         :rows="8"
         data-testid="resume-paste"
         placeholder="也可以直接粘贴简历正文"
       />
-      <div class="grid">
-        <el-form-item label="姓名">
-          <el-input v-model="contacts.name" data-testid="import-name" />
-        </el-form-item>
-        <el-form-item label="电话">
-          <el-input v-model="contacts.phone" data-testid="import-phone" />
-        </el-form-item>
-        <el-form-item label="邮箱">
-          <el-input v-model="contacts.email" data-testid="import-email" />
-        </el-form-item>
-        <el-form-item label="城市">
-          <el-input v-model="contacts.city" data-testid="import-city" />
-        </el-form-item>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid gap-2">
+          <Label>姓名</Label>
+          <Input v-model="contacts.name" data-testid="import-name" />
+        </div>
+        <div class="grid gap-2">
+          <Label>电话</Label>
+          <Input v-model="contacts.phone" data-testid="import-phone" />
+        </div>
+        <div class="grid gap-2">
+          <Label>邮箱</Label>
+          <Input v-model="contacts.email" data-testid="import-email" />
+        </div>
+        <div class="grid gap-2">
+          <Label>城市</Label>
+          <Input v-model="contacts.city" data-testid="import-city" />
+        </div>
       </div>
-      <p class="hint">电话和邮箱会从模型输入中分离，整理后再由你校对合并。</p>
-      <p v-if="importHint" class="hint" data-testid="import-hint">{{ importHint }}</p>
+      <p class="text-sm text-amber-800">电话和邮箱会从模型输入中分离，整理后再由你校对合并。</p>
+      <p v-if="importHint" class="text-sm text-amber-800" data-testid="import-hint">{{ importHint }}</p>
       <template #footer>
-        <el-button @click="showImport = false">取消</el-button>
-        <el-button type="primary" data-testid="parse-resume" :loading="working" @click="parseImport">校对并整理</el-button>
+        <Button variant="outline" @click="showImport = false">取消</Button>
+        <Button data-testid="parse-resume" :loading="working" @click="parseImport">校对并整理</Button>
       </template>
-    </el-dialog>
+    </Dialog>
 
-    <el-dialog v-model="showGenerate" title="从个人资料生成" :fullscreen="isNarrow" class="wide-dialog">
-      <el-form label-position="top">
-        <el-form-item label="求职方向">
-          <el-input v-model="generateForm.targetRole" data-testid="generate-role" />
-        </el-form-item>
-        <el-form-item label="目标页数">
-          <el-radio-group v-model="generateForm.pageTarget">
-            <el-radio :value="1">1 页</el-radio>
-            <el-radio :value="2">2 页</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="重点">
-          <el-input v-model="generateForm.focus" />
-        </el-form-item>
-        <el-form-item label="必选项目">
-          <el-select v-model="generateForm.includeIds" multiple placeholder="可选，不选则使用全部启用项目" style="width: 100%">
-            <el-option v-for="project in enabledProjects" :key="project.id" :label="project.name" :value="project.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="排除项目">
-          <el-select v-model="generateForm.excludeIds" multiple placeholder="可选" style="width: 100%">
-            <el-option v-for="project in enabledProjects" :key="project.id" :label="project.name" :value="project.id" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <p v-if="generateHint" class="hint">{{ generateHint }}</p>
+    <Dialog v-model:open="showGenerate" title="从个人资料生成" :fullscreen="isNarrow">
+      <div class="grid gap-2">
+        <Label>求职方向</Label>
+        <Input v-model="generateForm.targetRole" data-testid="generate-role" />
+      </div>
+      <div class="grid gap-2">
+        <Label>目标页数</Label>
+        <div class="flex gap-4 text-sm">
+          <label class="flex items-center gap-2"><input v-model="generateForm.pageTarget" type="radio" :value="1" /> 1 页</label>
+          <label class="flex items-center gap-2"><input v-model="generateForm.pageTarget" type="radio" :value="2" /> 2 页</label>
+        </div>
+      </div>
+      <div class="grid gap-2">
+        <Label>重点</Label>
+        <Input v-model="generateForm.focus" />
+      </div>
+      <div class="grid gap-2">
+        <Label>必选项目</Label>
+        <label v-for="project in enabledProjects" :key="`in-${project.id}`" class="flex items-center gap-2 text-sm">
+          <input v-model="generateForm.includeIds" type="checkbox" :value="project.id" />
+          {{ project.name }}
+        </label>
+      </div>
+      <div class="grid gap-2">
+        <Label>排除项目</Label>
+        <label v-for="project in enabledProjects" :key="`ex-${project.id}`" class="flex items-center gap-2 text-sm">
+          <input v-model="generateForm.excludeIds" type="checkbox" :value="project.id" />
+          {{ project.name }}
+        </label>
+      </div>
+      <p v-if="generateHint" class="text-sm text-amber-800">{{ generateHint }}</p>
       <template #footer>
-        <el-button @click="showGenerate = false">取消</el-button>
-        <el-button type="primary" data-testid="generate-resume" :loading="working" @click="generate">生成预览</el-button>
+        <Button variant="outline" @click="showGenerate = false">取消</Button>
+        <Button data-testid="generate-resume" :loading="working" @click="generate">生成预览</Button>
       </template>
-    </el-dialog>
+    </Dialog>
   </section>
 </template>
 
@@ -105,6 +116,12 @@ import {
   type ResumeDraft,
   type ResumeRecord,
 } from "@boring-ai-resume/shared";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "../api";
 import { extractResumeFile } from "../import-file";
 import { formatLocalTime } from "../time";
@@ -282,12 +299,3 @@ onMounted(() => {
 });
 onUnmounted(() => window.removeEventListener("resize", onResize));
 </script>
-
-<style scoped>
-.header, .actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
-.card { margin-top: 12px; padding: 16px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; }
-.block { margin-top: 12px; }
-.hint { color: #92400e; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
-h1 { margin: 0; }
-</style>

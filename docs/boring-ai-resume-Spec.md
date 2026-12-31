@@ -14,13 +14,15 @@
 
 | 位置 | 实现 | 责任 |
 |---|---|---|
-| apps/web | Vue 3、TypeScript、Vite、Element Plus、Pinia | 三个页面、导入解析、审核、预览与打印 |
+| apps/web | Vue 3、TypeScript、Vite、shadcn-vue（Reka UI + TailwindCSS）、Pinia | 三个页面、导入解析、审核、预览与打印 |
 | apps/worker | Cloudflare Workers、Hono、D1、Drizzle ORM | 身份校验、业务存储、调用 DeepSeek、记录与同步投递 |
 | apps/extension | WXT、Vue 3、Chrome MV3 | 提取当前岗位、校对、移交给已登录的工作台 |
 | packages/shared | TypeScript、Zod | 请求/响应、简历模型、纯函数合并和输入校验 |
 | tests | Vitest、Playwright | 业务规则、插件样例、关键浏览器路径 |
 
 使用 pnpm workspace 和锁文件。Web 产物由同一 Worker 的 Static Assets 托管，浏览器只访问同源 /api/*。显式保证 /api/* 走 Worker 且错误返回 JSON，不被 SPA fallback 接成 HTML。主路由只有 /profile、/resumes、/jobs，详情用路由参数、抽屉或页内切换。
+
+**前端样式**　工作台使用 shadcn-vue 默认的现代极简风格：清爽留白、克制配色、高可读性，避免传统后台风。组件基于 Reka UI 与 TailwindCSS，不与其他组件库混用。中文 A4 预览和 `@media print` 打印样式单独保证清晰、不截断。桌面端与 375px 移动端布局都要完整可见。
 
 D1 是唯一业务数据源。浏览器可临时保留尚未提交的导入原件，不持久化原始 PDF/DOCX，无需 R2。DeepSeek 和 Notion 为外部 API。首版不需要独立 Node/Python 服务器、队列、KV、向量数据库或插件密钥。
 

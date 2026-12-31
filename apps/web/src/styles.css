@@ -1,7 +1,23 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #fafafa;
+  --color-foreground: #171717;
+  --color-card: #ffffff;
+  --color-muted: #f5f5f5;
+  --color-muted-foreground: #737373;
+  --color-border: #e5e5e5;
+  --color-primary: #171717;
+  --color-primary-foreground: #fafafa;
+  --color-destructive: #b91c1c;
+  --color-ring: #a3a3a3;
+  --radius-md: 0.5rem;
+}
+
 :root {
   font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #1f2933;
-  background: #f5f7fa;
+  color: var(--color-foreground);
+  background: var(--color-background);
 }
 
 body {
@@ -16,8 +32,8 @@ a {
 @media print {
   .topbar,
   .no-print,
-  .el-message,
-  .el-overlay {
+  .toast-host,
+  .dialog-overlay {
     display: none !important;
   }
   body {
