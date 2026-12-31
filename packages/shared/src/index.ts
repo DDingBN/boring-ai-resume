@@ -28,11 +28,13 @@ export {
   type ProfileWrite,
 } from "./profile";
 export {
+  jobAnalyzeSchema,
   jobCreateSchema,
   jobPatchSchema,
   jobSaveResultSchema,
   jobSchema,
   type Job,
+  type JobAnalyze,
   type JobCreate,
   type JobPatch,
   type JobSaveResult,
@@ -69,3 +71,12 @@ export {
   utf8ByteLength,
 } from "./import-text";
 export { PROJECT_ANALYSIS_PROMPT } from "./prompt";
+export {
+  decisionSchema,
+  storedSuggestionSchema,
+  type Change,
+  type Decision,
+  type StoredSuggestion,
+  type Suggestion,
+} from "./review";
+export { applyDecisions } from "./apply-decisions";
