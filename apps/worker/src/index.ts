@@ -124,10 +124,30 @@ app.get("*", async (c) => {
       return jsonError(c, auth.status, auth.code, auth.message);
     }
   }
-  if (c.env.ASSETS) {
-    return c.env.ASSETS.fetch(c.req.raw);
-  }
-  return c.html("<!doctype html><title>求职助手</title><div id='app'></div>");
+  return serveWorkbenchPage(c, path);
 });
+
+const SPA_SHELL =
+  "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\" /><title>求职助手</title></head><body><div id=\"app\"></div></body></html>";
+
+async function serveWorkbenchPage(c: AppContext, path: string) {
+  if (!c.env.ASSETS) {
+    return c.html(SPA_SHELL);
+  }
+  const assetResponse = await c.env.ASSETS.fetch(c.req.raw);
+  if (assetResponse.status !== 404) {
+    return assetResponse;
+  }
+  // 打包后的 JS/CSS 找不到时保持 404。页面路由则回退到工作台外壳，
+  // 这样即使还没执行前端 build，/login 也不会变成空白 404。
+  if (path.startsWith("/assets/")) {
+    return assetResponse;
+  }
+  const indexResponse = await c.env.ASSETS.fetch(new Request(new URL("/index.html", c.req.url)));
+  if (indexResponse.ok) {
+    return indexResponse;
+  }
+  return c.html(SPA_SHELL);
+}
 
 export default app;
