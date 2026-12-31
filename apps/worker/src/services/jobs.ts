@@ -2,16 +2,20 @@ import {
   analysisSchema,
   computeDedupeKey,
   formatValidationMessage,
+  jobAnalyzeSchema,
   jobCreateSchema,
   jobPatchSchema,
   jobSchema,
+  type Analysis,
   type Job,
   type JobSaveResult,
 } from "@boring-ai-resume/shared";
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { applications, jobs } from "../db/schema";
+import { applications, drafts, jobs } from "../db/schema";
+import type { DeepSeekClient } from "../deepseek/client";
 import { nowIso } from "../http";
+import { recordModelCall } from "../model-calls";
 
 export async function listJobs(db: D1Database, query?: string): Promise<Job[]> {
   const orm = drizzle(db);
@@ -92,6 +96,7 @@ export async function saveJob(db: D1Database, input: unknown): Promise<
       jdRevision: 1,
       analysisJson: null,
       analysisRevision: null,
+      analysisToken: null,
       revision: 1,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -170,8 +175,10 @@ export async function patchJob(db: D1Database, id: string, input: unknown): Prom
       salary: parsed.data.salary ?? existing.salary,
       city: parsed.data.city ?? existing.city,
       jdRevision: jdChanged ? existing.jdRevision + 1 : existing.jdRevision,
-      analysisJson: jdChanged ? null : existing.analysisJson,
-      analysisRevision: jdChanged ? null : existing.analysisRevision,
+      // 正文改了只让旧摘要过期，先留着给用户对照；正在路上的旧分析请求也一并作废。
+      analysisJson: existing.analysisJson,
+      analysisRevision: existing.analysisRevision,
+      analysisToken: jdChanged ? null : existing.analysisToken,
       revision: existing.revision + 1,
       updatedAt: nowIso(),
     })
@@ -189,6 +196,7 @@ export async function patchJob(db: D1Database, id: string, input: unknown): Prom
 async function toJob(db: D1Database, row: typeof jobs.$inferSelect): Promise<Job> {
   const orm = drizzle(db);
   const application = await orm.select().from(applications).where(eq(applications.jobId, row.id)).get();
+  const draft = await orm.select({ id: drafts.id }).from(drafts).where(eq(drafts.jobId, row.id)).get();
   return jobSchema.parse({
     id: row.id,
     company: row.company,
@@ -202,9 +210,91 @@ async function toJob(db: D1Database, row: typeof jobs.$inferSelect): Promise<Job
     jdRevision: row.jdRevision,
     analysis: row.analysisJson ? analysisSchema.parse(JSON.parse(row.analysisJson)) : null,
     analysisRevision: row.analysisRevision,
+    analysisStale: Boolean(row.analysisJson) && row.analysisRevision !== row.jdRevision,
     revision: row.revision,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     appliedDate: application?.appliedDate ?? null,
+    hasDraft: Boolean(draft),
   });
+}
+
+/** 仅当这次分析仍对应当前 JD 和当前请求时才写入，避免晚到的旧结果盖住新摘要。 */
+export async function persistAnalysisIfCurrent(
+  db: D1Database,
+  input: {
+    jobId: string;
+    jdRevision: number;
+    token: string;
+    analysis: Analysis;
+  },
+): Promise<boolean> {
+  const orm = drizzle(db);
+  const updated = await orm
+    .update(jobs)
+    .set({
+      analysisJson: JSON.stringify(input.analysis),
+      analysisRevision: input.jdRevision,
+      updatedAt: nowIso(),
+    })
+    .where(and(eq(jobs.id, input.jobId), eq(jobs.jdRevision, input.jdRevision), eq(jobs.analysisToken, input.token)))
+    .returning();
+  return updated.length > 0;
+}
+
+export async function analyzeJob(
+  db: D1Database,
+  client: DeepSeekClient,
+  id: string,
+  input: unknown,
+): Promise<
+  | { ok: true; analysis: Analysis }
+  | { ok: false; status: 400 | 404 | 409 | 422 | 429 | 502 | 504; code: string; message: string }
+> {
+  const parsed = jobAnalyzeSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, status: 400, code: "invalid_input", message: "请提供当前 JD 版本后再分析" };
+  }
+
+  const orm = drizzle(db);
+  const existing = await orm.select().from(jobs).where(eq(jobs.id, id)).get();
+  if (!existing) {
+    return { ok: false, status: 404, code: "not_found", message: "岗位不存在" };
+  }
+  if (existing.jdRevision !== parsed.data.jdRevision) {
+    return { ok: false, status: 409, code: "jd_revision_mismatch", message: "JD 已更新，请按新正文重新分析" };
+  }
+
+  const cacheHit =
+    parsed.data.force !== true &&
+    existing.analysisJson &&
+    existing.analysisRevision === existing.jdRevision;
+  if (cacheHit) {
+    return { ok: true, analysis: analysisSchema.parse(JSON.parse(existing.analysisJson!)) };
+  }
+
+  const token = crypto.randomUUID();
+  await orm.update(jobs).set({ analysisToken: token, updatedAt: nowIso() }).where(eq(jobs.id, id));
+
+  // 分析只把 JD 交给模型，不附带简历、评分或定制材料。
+  recordModelCall({ task: "analyze", jdText: existing.jdText });
+  const result = await client.analyzeJd({ jdText: existing.jdText });
+  if (!result.ok) {
+    return result;
+  }
+
+  const wrote = await persistAnalysisIfCurrent(db, {
+    jobId: id,
+    jdRevision: parsed.data.jdRevision,
+    token,
+    analysis: result.data,
+  });
+  if (!wrote) {
+    const latest = await getJob(db, id);
+    if (latest?.analysis && latest.analysisRevision === latest.jdRevision) {
+      return { ok: true, analysis: latest.analysis };
+    }
+    return { ok: false, status: 409, code: "analysis_stale", message: "分析期间 JD 已更新，请重新分析" };
+  }
+  return { ok: true, analysis: result.data };
 }

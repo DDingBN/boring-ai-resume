@@ -2,10 +2,10 @@
   <article class="a4-preview" data-testid="a4-preview">
     <header class="a4-head">
       <h2>{{ resume.basics.name || "未填写姓名" }}</h2>
-      <p class="a4-contact">
-        <span v-if="resume.basics.phone">{{ resume.basics.phone }}</span>
-        <span v-if="resume.basics.email">{{ resume.basics.email }}</span>
-        <span v-if="resume.basics.city">{{ resume.basics.city }}</span>
+      <p v-if="contacts.length" class="a4-contact">
+        <span v-for="(item, index) in contacts" :key="item" class="a4-contact-item">
+          <span v-if="index > 0" class="a4-contact-sep">·</span>{{ item }}
+        </span>
       </p>
       <p v-if="resume.targetRole" class="a4-role">求职方向：{{ resume.targetRole }}</p>
     </header>
@@ -51,9 +51,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import type { Resume } from "@boring-ai-resume/shared";
 
-defineProps<{ resume: Resume }>();
+const props = defineProps<{ resume: Resume }>();
+const contacts = computed(() =>
+  [props.resume.basics.phone, props.resume.basics.email, props.resume.basics.city].filter(
+    (item): item is string => Boolean(item),
+  ),
+);
 </script>
 
 <style scoped>
@@ -79,8 +85,17 @@ defineProps<{ resume: Resume }>();
   margin: 0 0 8px;
   color: #374151;
 }
-.a4-contact span + span::before {
-  content: " · ";
+.a4-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+}
+.a4-contact-item {
+  white-space: nowrap;
+}
+.a4-contact-sep {
+  margin: 0 6px;
 }
 h3 {
   margin: 18px 0 8px;

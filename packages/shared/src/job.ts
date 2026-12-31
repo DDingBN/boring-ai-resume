@@ -51,10 +51,17 @@ export const jobSchema = z.object({
   jdRevision: z.number().int().positive(),
   analysis: analysisSchema.nullable(),
   analysisRevision: z.number().int().nullable(),
+  analysisStale: z.boolean(),
   revision: z.number().int().positive(),
   createdAt: z.string(),
   updatedAt: z.string(),
   appliedDate: z.string().nullable(),
+  hasDraft: z.boolean(),
+});
+
+export const jobAnalyzeSchema = z.object({
+  jdRevision: z.number().int().positive(),
+  force: z.boolean().optional(),
 });
 
 export const jobSaveResultSchema = z.object({
@@ -68,3 +75,4 @@ export type JobCreate = z.infer<typeof jobCreateSchema>;
 export type JobPatch = z.infer<typeof jobPatchSchema>;
 export type Job = z.infer<typeof jobSchema>;
 export type JobSaveResult = z.infer<typeof jobSaveResultSchema>;
+export type JobAnalyze = z.infer<typeof jobAnalyzeSchema>;

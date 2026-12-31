@@ -96,7 +96,7 @@ type Decision =
 | GET /resumes、GET /resumes/:id、POST /resumes、PATCH /resumes/:id、DELETE /resumes/:id | name、body、isDefault → 母版 | 复制复用 POST，分配新 ID |
 | POST /resumes/parse | 校对后的简历正文 → 未保存 Resume 草稿 | 只做结构化整理。合法本应用 JSON 走本地校验跳过模型 |
 | POST /resumes/generate | targetRole、pageTarget、focus、includeIds、excludeIds → 未保存 Resume 草稿 | 必读项目与排除项目不得重叠。只使用启用档案和本人资料 |
-| GET /jobs、GET /jobs/:id、POST /jobs、PATCH /jobs/:id | company、title、jdText、可选来源字段 → 岗位与是否重复 | POST 只保存，绝不调用模型或 Notion |
+| GET /jobs、GET /jobs/:id、POST /jobs、PATCH /jobs/:id | company、title、jdText、可选来源字段 → 岗位与是否重复 | POST 只保存，绝不调用模型或 Notion。详情带 `hasDraft`，便于空状态不探测缺失草稿 |
 | POST /jobs/:id/analyze | jdRevision、force 默认 false → Analysis | 相同版本命中缓存直接返回。只向模型提供 JD |
 | POST /jobs/:id/tailor | resumeId、resumeRevision、jdRevision、旧稿 revision 如有 → 草稿 | 只在用户点击开始定制后执行。缺摘要或已过期返回 409 |
 | GET /jobs/:id/draft、PATCH /jobs/:id/draft | revision、建议决定 → 草稿和派生预览 | 按 revision 条件更新，旧写入不覆盖新编辑 |

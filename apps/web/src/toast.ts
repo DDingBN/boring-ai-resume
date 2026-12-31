@@ -17,5 +17,5 @@ export function notify(type: ToastItem["type"], message: string) {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     toasts.value = [];
-  }, 4000);
+  }, 2500);
 }

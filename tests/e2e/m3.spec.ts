@@ -1,0 +1,116 @@
+import { expect, test } from "@playwright/test";
+
+async function login(page: import("@playwright/test").Page) {
+  await page.goto("/login");
+  await page.getByTestId("login-email").fill("owner@example.test");
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByRole("heading", { name: "岗位库" })).toBeVisible();
+}
+
+test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master", async ({ page }) => {
+  await login(page);
+
+  await page.getByRole("link", { name: "个人资料" }).click();
+  await page.getByTestId("open-upload-project").click();
+  await page.getByTestId("project-name").fill("M3 订单列表");
+  await page.getByTestId("project-file").setInputFiles({
+    name: "order.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# 订单列表\n本人定位长列表瓶颈并接入团队封装的虚拟滚动组件，未参与 SSE，无性能数字。"),
+  });
+  await page.getByTestId("save-project").click();
+  const projectCard = page.locator("article").filter({ hasText: "M3 订单列表" });
+  await expect(projectCard.getByText("未启用 ·")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await projectCard.getByRole("button", { name: "确认贡献并启用" }).click();
+  await expect(projectCard.getByText("已启用 ·")).toBeVisible();
+
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-paste").fill("林示例\n参与订单模块开发\n负责订单列表页面");
+  await page.getByTestId("parse-resume").click();
+  await expect(page.getByTestId("resume-summary")).toBeVisible();
+  await page.getByTestId("resume-name").fill("M3 母版");
+  await page.getByTestId("save-resume").click();
+  await expect(page.getByText("母版已保存")).toBeVisible();
+
+  await page.getByRole("link", { name: "岗位库" }).click();
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("M3 示例科技");
+  await page.getByTestId("job-title").fill("Vue 前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("analyze-jd")).toBeVisible();
+  await expect(page.getByText("来源：手动粘贴")).toBeVisible();
+  await expect(page.getByTestId("tailor-need-analysis")).toHaveText("请先分析 JD 后再开始定制");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("jd-analysis")).toBeVisible();
+  await expect(page.getByTestId("start-tailor")).toBeVisible();
+  const tailorBox = await page.getByTestId("start-tailor").boundingBox();
+  expect(tailorBox?.width ?? 0).toBeLessThan(240);
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("review-panel")).toBeVisible();
+  const diffText = await page.getByTestId("suggestion-diff").innerText();
+  expect(diffText.split("参与订单模块开发").length - 1).toBe(1);
+  expect(diffText.split("定位长列表瓶颈并接入已有虚拟滚动组件").length - 1).toBe(1);
+
+  await page.getByTestId("export-job").click();
+  await expect(page.getByTestId("version-list")).toContainText("V1");
+
+  await page.locator("[data-testid^='accept-']").first().click();
+  await page.getByTestId("export-job").click();
+  await expect(page.getByTestId("version-list")).toContainText("V2");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId("record-application").click();
+  const confirmBox = await page.getByTestId("confirm-application").boundingBox();
+  expect(confirmBox).toBeTruthy();
+  expect((confirmBox?.y ?? 0) + (confirmBox?.height ?? 0)).toBeLessThanOrEqual(800);
+  const versionSelect = page.getByTestId("apply-version");
+  const labels = await versionSelect.locator("option").allTextContents();
+  const v1Index = labels.findIndex((label) => label.includes("V1"));
+  await versionSelect.selectOption({ index: v1Index });
+  await page.getByTestId("confirm-application").click();
+  await expect(page.getByTestId("applied-date")).toBeVisible();
+
+  await page.getByRole("link", { name: "我的简历" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("article").filter({ hasText: "M3 母版" }).getByRole("button", { name: "删除" }).click();
+
+  await page.getByRole("link", { name: "岗位库" }).click();
+  await page.getByText("M3 示例科技").first().click();
+  await page.getByTestId("reprint-v1").click();
+  await expect(page.getByTestId("a4-preview")).toContainText("参与订单模块开发");
+});
+
+test("job detail stays usable at 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("窄屏科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("analyze-jd")).toBeVisible();
+  const box = await page.getByTestId("analyze-jd").boundingBox();
+  expect(box).toBeTruthy();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("opening a new job detail does not request missing draft or application", async ({ page }) => {
+  const missing: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 404 && /\/api\/jobs\/[^/]+\/(draft|application)$/.test(response.url())) {
+      missing.push(response.url());
+    }
+  });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("空状态科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("analyze-jd")).toBeVisible();
+  await expect(page.getByTestId("tailor-need-analysis")).toBeVisible();
+  expect(missing).toEqual([]);
+});

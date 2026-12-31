@@ -38,7 +38,7 @@
             >
               <td class="px-3 py-2">{{ job.company }}</td>
               <td class="px-3 py-2">{{ job.title }}</td>
-              <td class="px-3 py-2">{{ job.source || "手动粘贴" }}</td>
+              <td class="px-3 py-2">{{ sourceLabel(job.source) }}</td>
               <td class="px-3 py-2">{{ formatLocalTime(job.updatedAt) }}</td>
               <td class="px-3 py-2">{{ job.appliedDate || "—" }}</td>
             </tr>
@@ -54,8 +54,9 @@
           @click="openJob(job)"
         >
           <strong>{{ job.company }} · {{ job.title }}</strong>
-          <span class="text-sm text-neutral-500">来源：{{ job.source || "手动粘贴" }}</span>
+          <span class="text-sm text-neutral-500">来源：{{ sourceLabel(job.source) }}</span>
           <span class="text-sm text-neutral-500">最近保存：{{ formatLocalTime(job.updatedAt) }}</span>
+          <span class="text-sm text-neutral-500">投递日期：{{ job.appliedDate || "—" }}</span>
         </button>
       </div>
     </div>
@@ -101,6 +102,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "../api";
+import { sourceLabel } from "../source-label";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
 

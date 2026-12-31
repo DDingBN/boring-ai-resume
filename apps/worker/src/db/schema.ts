@@ -25,6 +25,7 @@ export const jobs = sqliteTable(
     jdRevision: integer("jd_revision").notNull(),
     analysisJson: text("analysis_json"),
     analysisRevision: integer("analysis_revision"),
+    analysisToken: text("analysis_token"),
     revision: integer("revision").notNull(),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
@@ -49,6 +50,31 @@ export const resumes = sqliteTable("resumes", {
   bodyJson: text("body_json").notNull(),
   isDefault: integer("is_default").notNull(),
   revision: integer("revision").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const drafts = sqliteTable("drafts", {
+  id: text("id").primaryKey(),
+  jobId: text("job_id").notNull(),
+  baseResumeId: text("base_resume_id"),
+  baseJson: text("base_json").notNull(),
+  jdRevision: integer("jd_revision").notNull(),
+  suggestionsJson: text("suggestions_json").notNull(),
+  decisionsJson: text("decisions_json").notNull(),
+  revision: integer("revision").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const resumeVersions = sqliteTable("resume_versions", {
+  id: text("id").primaryKey(),
+  jobId: text("job_id").notNull(),
+  versionNo: integer("version_no").notNull(),
+  bodyJson: text("body_json").notNull(),
+  templateVersion: text("template_version").notNull(),
+  baseName: text("base_name"),
+  jdRevision: integer("jd_revision").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
