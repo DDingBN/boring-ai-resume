@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M2 开发完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
 | 当前任务 | M2 验收返工已完成，等待测试负责人复测 |
-| 最近一次验证 | Node 22 下 `pnpm typecheck`、未 build 的 `pnpm test`（97）、`pnpm build`、`pnpm test:e2e`（15）通过。远程 CI 待本轮推送 |
+| 最近一次验证 | Node 22 下 `pnpm typecheck`、未 build 的 `pnpm test`（97）、`pnpm build`、`pnpm test:e2e`（15）通过。远程 CI 在 `6fa9cf8` 通过 |
 | 下一个能体验的结果 | 不上传项目 MD 也能导入旧简历、改一行、保存、刷新并预览打印 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。真实模型与打印 PDF 仍未联调 |
 
@@ -148,7 +148,7 @@
 | Chrome / BOSS 直聘 | 现场点击已打开岗位，校对、保存、重开，不自动投递 | 未验证 |
 | Notion | 经授权的测试页面核对字段与重试，保留手写内容 | 未验证 |
 | 浏览器打印 | 查看实际中文 PDF，检查长段落、分页及无审核标记 | 部分通过：本地预览和占位符拦截已测。真实系统打印对话框与 PDF 分页未人工验收 |
-| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `0435caa` 通过。M2 验收返工待本轮推送后确认 |
+| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | M2 验收返工后 `6fa9cf8` 的 GitHub Actions `CI / check` 通过 |
 
 ### 工作记录模板
 
@@ -170,4 +170,4 @@
 | T009 / 2026-12-31 | `/api/resumes` 返回 404 | JSON 导入 0 次模型调用。生成排除停用/排除项目。预览后才保存，支持复制改名默认删除 | 不适用 | 不适用 | 待测试负责人验收 |
 | T010 / 2026-12-31 | 母版页只有占位说明 | 单一 A4 预览，占位符阻止打印，打印样式隐藏按钮。母版打印不写 applications | 不适用 | 不适用 | 真实中文 PDF 分页待人工验收 |
 | T010b / 2026-12-31 | 页面仍依赖 Element Plus | 去掉 Element Plus，改用 Reka UI + TailwindCSS。本地 `pnpm test` 88、`pnpm test:e2e` 12 通过。Toast 改到右下角，避免挡住导航 | 不适用 | 不适用 | 远程 CI 在 `0435caa` 通过。里程碑验收仍待 Grok Bot |
-| M2 验收返工 / 2026-12-31 | 非法邮箱电话和 javascript 链接可保存；损坏 JSON 被当正文；`/favicon.ico` 404；待补充和 TODO 不拦截打印 | 前后端校验联系方式。损坏 JSON 提示无法解析。补 favicon.ico。占位符覆盖待补充和独立 TODO，编辑后清掉旧提示。mock 整理去掉姓名标题和 Markdown 井号 | 不适用 | 不适用 | 待测试负责人复测 |
+| M2 验收返工 / 2026-12-31 | 非法邮箱电话和 javascript 链接可保存；损坏 JSON 被当正文；`/favicon.ico` 404；待补充和 TODO 不拦截打印 | 前后端校验联系方式。损坏 JSON 提示无法解析。补 favicon.ico。占位符覆盖待补充和独立 TODO，编辑后清掉旧提示。mock 整理去掉姓名标题和 Markdown 井号。本地 `pnpm test` 97、`pnpm test:e2e` 15 通过 | 不适用 | 不适用 | 远程 CI 在 `6fa9cf8` 通过。待测试负责人复测 |
