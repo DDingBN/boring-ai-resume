@@ -7,8 +7,8 @@
 | 项目 | 当前记录 |
 |---|---|
 | 阶段 | M2 开发完成，等待测试负责人只读验收与 Grok Bot 里程碑验收 |
-| 当前任务 | 修复 Node 22 下 pdfjs-dist 默认构建缺少 Promise.try 导致的 CI 失败 |
-| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（88）、`pnpm build`、`pnpm test:e2e`（12）通过。远程 CI 待本轮推送后确认 |
+| 当前任务 | M2 已完成开发与 CI 修复，等待测试负责人只读验收 |
+| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（88）、`pnpm build`、`pnpm test:e2e`（12）通过。远程 CI 在 `b02edfd` 通过 |
 | 下一个能体验的结果 | 不上传项目 MD 也能导入旧简历、改一行、保存、刷新并预览打印 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。真实模型与打印 PDF 仍未联调 |
 
@@ -147,7 +147,7 @@
 | Chrome / BOSS 直聘 | 现场点击已打开岗位，校对、保存、重开，不自动投递 | 未验证 |
 | Notion | 经授权的测试页面核对字段与重试，保留手写内容 | 未验证 |
 | 浏览器打印 | 查看实际中文 PDF，检查长段落、分页及无审核标记 | 部分通过：本地预览和占位符拦截已测。真实系统打印对话框与 PDF 分页未人工验收 |
-| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `36bd246` 失败：Node 22 解析 PDF 时默认 pdfjs 构建调用了不存在的 `Promise.try`。已改为 Node 使用 legacy 构建，待重跑 |
+| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | `36bd246` 失败后已修复。`b02edfd` 的 GitHub Actions `CI / check` 通过 |
 
 ### 工作记录模板
 
@@ -164,7 +164,7 @@
 | M1 CI 修复 / 2026-12-31 | 干净环境 `pnpm test` 中 `login-page.test.ts` 期望 200，实际 404 | Worker 在静态资源缺失时对页面路由回退到工作台外壳。未 build 环境下 `pnpm test` 53 项通过，断言未改 | 不适用 | 不适用 | 待远程 CI 转绿 |
 | T006 / 2026-12-31 | `/api/projects` 返回 404 | 资料可保存并带 revision。项目上传默认停用，启用需确认贡献。预览按纯文本显示。上传后模型计数为 0 | 不适用 | 不适用 | 待测试负责人验收 |
 | T007 / 2026-12-31 | 导入模块不存在；空白 PDF 无法分类 | 浏览器用 pdfjs-dist / mammoth 解析，联系方式先分离。空白、过大、扫描件提示粘贴。原始文件不上传 | 不适用 | 不适用 | PDF/DOCX 真机样例待人工再看一眼 |
-| T007 CI / 2026-12-31 | Node 22 上 PDF 用例超时，并出现 `Promise.try is not a function` | Node 环境改用 `pdfjs-dist/legacy` 构建，浏览器仍用默认构建。原断言保留，并补一条可提取正文的 PDF 用例。Node 22 下 `pnpm test` 88 项通过 | 不适用 | 不适用 | 待远程 CI 转绿 |
+| T007 CI / 2026-12-31 | Node 22 上 PDF 用例超时，并出现 `Promise.try is not a function` | Node 环境改用 `pdfjs-dist/legacy` 构建，浏览器仍用默认构建。原断言保留，并补一条可提取正文的 PDF 用例。Node 22 下 `pnpm test` 88 项通过 | 不适用 | 不适用 | 远程 CI 在 `b02edfd` 通过 |
 | T008 / 2026-12-31 | DeepSeek 客户端模块不存在 | 四任务分离。mock 为默认。覆盖脱敏、超长、超时、空响应、截断、429。失败不写母版表 | 不适用 | 初审 4 个 P1。返工后关闭输入上限和联系方式丢弃。再修 tailor 结构、虚构百分比和 tailor 脱敏后，复查确认无剩余 P0/P1。A05 仍待 T012 | 真实 DeepSeek 未联调 |
 | T009 / 2026-12-31 | `/api/resumes` 返回 404 | JSON 导入 0 次模型调用。生成排除停用/排除项目。预览后才保存，支持复制改名默认删除 | 不适用 | 不适用 | 待测试负责人验收 |
 | T010 / 2026-12-31 | 母版页只有占位说明 | 单一 A4 预览，占位符阻止打印，打印样式隐藏按钮。母版打印不写 applications | 不适用 | 不适用 | 真实中文 PDF 分页待人工验收 |
