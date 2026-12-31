@@ -2,9 +2,23 @@ export { PROFILE_ID } from "./ids";
 export { apiErrorSchema, apiSuccessSchema, type ApiErrorBody } from "./errors";
 export {
   analysisSchema,
+  changeSchema,
+  evidenceSchema,
+  suggestionSchema,
+  tailorResultSchema,
+  resumeCreateSchema,
+  resumeDraftSchema,
+  resumeGenerateSchema,
+  resumeParseSchema,
+  resumePatchSchema,
+  resumeRecordSchema,
   resumeSchema,
   type Analysis,
   type Resume,
+  type ResumeCreate,
+  type ResumeDraft,
+  type ResumePatch,
+  type ResumeRecord,
 } from "./resume";
 export {
   emptyProfile,
@@ -24,8 +38,28 @@ export {
   type JobSaveResult,
 } from "./job";
 export {
+  projectCreateSchema,
+  projectPatchSchema,
+  projectSchema,
+  type Project,
+  type ProjectCreate,
+  type ProjectPatch,
+} from "./project";
+export {
   computeDedupeKey,
   isReliableJobIdentity,
   type DedupeInput,
 } from "./dedupe";
 export { formatValidationMessage, isHttpUrl } from "./validate";
+export { mergeResumeBasics, splitResumeContacts, type ResumeContacts } from "./contacts";
+export { findResumePlaceholders, type PlaceholderHit } from "./placeholders";
+export { escapeHtml, previewMarkdownAsText } from "./markdown";
+export {
+  classifyExtractedText,
+  isAppResumeJson,
+  MAX_IMPORT_BYTES,
+  MAX_MODEL_CHARS,
+  MAX_PROJECT_MD_BYTES,
+  utf8ByteLength,
+} from "./import-text";
+export { PROJECT_ANALYSIS_PROMPT } from "./prompt";

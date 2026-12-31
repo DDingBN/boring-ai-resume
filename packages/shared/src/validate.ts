@@ -17,6 +17,11 @@ const FIELD_LABELS: Record<string, string> = {
   sourceUrl: "来源链接",
   source: "来源",
   email: "邮箱",
+  name: "名称",
+  markdown: "项目内容",
+  phone: "电话",
+  city: "城市",
+  basics: "基础资料",
 };
 
 /** 把校验失败转成用户能看懂的字段提示，避免只说“格式不正确”。 */
