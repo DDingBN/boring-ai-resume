@@ -3,7 +3,6 @@ import ProfilePage from "./pages/ProfilePage.vue";
 import ResumesPage from "./pages/ResumesPage.vue";
 import ResumeEditorPage from "./pages/ResumeEditorPage.vue";
 import JobsPage from "./pages/JobsPage.vue";
-import JobDetailPage from "./pages/JobDetailPage.vue";
 import LoginPage from "./pages/LoginPage.vue";
 import { api } from "./api";
 
@@ -16,7 +15,7 @@ export const router = createRouter({
     { path: "/resumes", component: ResumesPage },
     { path: "/resumes/:id", component: ResumeEditorPage },
     { path: "/jobs", component: JobsPage },
-    { path: "/jobs/:id", component: JobDetailPage },
+    { path: "/jobs/:id", component: JobsPage },
   ],
 });
 

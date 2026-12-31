@@ -1,6 +1,9 @@
 import {
   analysisSchema,
+  applicationSchema,
   computeDedupeKey,
+  countDraftSuggestions,
+  deriveJobProgressStatus,
   formatValidationMessage,
   jobAnalyzeSchema,
   jobCreateSchema,
@@ -10,33 +13,178 @@ import {
   type Job,
   type JobSaveResult,
 } from "@boring-ai-resume/shared";
-import { and, desc, eq, like, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { applications, drafts, jobs } from "../db/schema";
+import { jobs } from "../db/schema";
 import type { DeepSeekClient } from "../deepseek/client";
 import { nowIso } from "../http";
 import { recordModelCall } from "../model-calls";
 
+/** 列表和详情共用这一条只读查询：岗位本身，加上草稿、投递和最新版本号。不读母版副本和版本正文。 */
+const JOB_AGGREGATE_SQL = `
+SELECT
+  j.id,
+  j.company,
+  j.title,
+  j.jd_text,
+  j.source,
+  j.source_url,
+  j.dedupe_key,
+  j.salary,
+  j.city,
+  j.jd_revision,
+  j.analysis_json,
+  j.analysis_revision,
+  j.revision,
+  j.created_at,
+  j.updated_at,
+  d.suggestions_json,
+  d.decisions_json,
+  d.jd_revision AS draft_jd_revision,
+  a.id AS application_id,
+  a.job_id AS application_job_id,
+  a.version_id,
+  a.applied_date,
+  a.sync_state,
+  a.notion_page_id,
+  a.notion_url,
+  a.last_error_code,
+  a.revision AS application_revision,
+  a.created_at AS application_created_at,
+  a.updated_at AS application_updated_at,
+  av.version_no AS application_version_no,
+  (SELECT MAX(v.version_no) FROM resume_versions v WHERE v.job_id = j.id) AS latest_version_no
+FROM jobs j
+LEFT JOIN drafts d ON d.job_id = j.id
+LEFT JOIN applications a ON a.job_id = j.id
+LEFT JOIN resume_versions av ON av.id = a.version_id
+`;
+
+type JobAggregateRow = {
+  id: string;
+  company: string;
+  title: string;
+  jd_text: string;
+  source: string | null;
+  source_url: string | null;
+  dedupe_key: string | null;
+  salary: string | null;
+  city: string | null;
+  jd_revision: number;
+  analysis_json: string | null;
+  analysis_revision: number | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+  suggestions_json: string | null;
+  decisions_json: string | null;
+  draft_jd_revision: number | null;
+  application_id: string | null;
+  application_job_id: string | null;
+  version_id: string | null;
+  applied_date: string | null;
+  sync_state: string | null;
+  notion_page_id: string | null;
+  notion_url: string | null;
+  last_error_code: string | null;
+  application_revision: number | null;
+  application_created_at: string | null;
+  application_updated_at: string | null;
+  application_version_no: number | null;
+  latest_version_no: number | null;
+};
+
+function parseJson<T>(value: string | null): T | null {
+  if (!value) return null;
+  return JSON.parse(value) as T;
+}
+
+function toJob(row: JobAggregateRow): Job {
+  const suggestions = parseJson<Array<{ id: string }>>(row.suggestions_json);
+  const decisions = parseJson<Record<string, { state?: string }>>(row.decisions_json);
+  const counts = countDraftSuggestions(suggestions, decisions);
+  const hasDraft = Boolean(row.suggestions_json);
+  const analysis = row.analysis_json ? analysisSchema.parse(JSON.parse(row.analysis_json)) : null;
+  const analysisStale = Boolean(row.analysis_json) && row.analysis_revision !== row.jd_revision;
+  const latestVersionNo = row.latest_version_no ?? null;
+  const application =
+    row.application_id &&
+    row.version_id &&
+    row.applied_date &&
+    row.sync_state &&
+    row.application_revision &&
+    row.application_version_no
+      ? {
+          ...applicationSchema.parse({
+            id: row.application_id,
+            jobId: row.application_job_id ?? row.id,
+            versionId: row.version_id,
+            appliedDate: row.applied_date,
+            syncState: row.sync_state,
+            notionPageId: row.notion_page_id,
+            notionUrl: row.notion_url,
+            lastErrorCode: row.last_error_code,
+            revision: row.application_revision,
+            createdAt: row.application_created_at,
+            updatedAt: row.application_updated_at,
+          }),
+          versionNo: row.application_version_no,
+        }
+      : null;
+  const progressStatus = deriveJobProgressStatus({
+    hasApplication: Boolean(application),
+    latestVersionNo,
+    hasDraft,
+    pendingSuggestionCount: counts.pendingSuggestionCount,
+    hasAnalysis: Boolean(analysis),
+    analysisStale,
+  });
+
+  return jobSchema.parse({
+    id: row.id,
+    company: row.company,
+    title: row.title,
+    jdText: row.jd_text,
+    source: row.source,
+    sourceUrl: row.source_url,
+    dedupeKey: row.dedupe_key,
+    salary: row.salary,
+    city: row.city,
+    jdRevision: row.jd_revision,
+    analysis,
+    analysisRevision: row.analysis_revision,
+    analysisStale,
+    revision: row.revision,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    appliedDate: application?.appliedDate ?? null,
+    hasDraft,
+    pendingSuggestionCount: counts.pendingSuggestionCount,
+    suggestionCount: counts.suggestionCount,
+    draftStale: hasDraft && row.draft_jd_revision !== row.jd_revision,
+    latestVersionNo,
+    application,
+    progressStatus,
+  });
+}
+
+async function queryJobs(db: D1Database, whereSql: string, binds: unknown[]): Promise<Job[]> {
+  const statement = db.prepare(`${JOB_AGGREGATE_SQL} ${whereSql} ORDER BY j.updated_at DESC`);
+  const result = binds.length > 0 ? await statement.bind(...binds).all<JobAggregateRow>() : await statement.all<JobAggregateRow>();
+  return (result.results ?? []).map(toJob);
+}
+
 export async function listJobs(db: D1Database, query?: string): Promise<Job[]> {
-  const orm = drizzle(db);
-  const rows = query?.trim()
-    ? await orm
-        .select()
-        .from(jobs)
-        .where(or(like(jobs.company, `%${query.trim()}%`), like(jobs.title, `%${query.trim()}%`)))
-        .orderBy(desc(jobs.updatedAt))
-    : await orm.select().from(jobs).orderBy(desc(jobs.updatedAt));
-  const result: Job[] = [];
-  for (const row of rows) {
-    result.push(await toJob(db, row));
+  const keyword = query?.trim();
+  if (keyword) {
+    return queryJobs(db, "WHERE j.company LIKE ? OR j.title LIKE ?", [`%${keyword}%`, `%${keyword}%`]);
   }
-  return result;
+  return queryJobs(db, "", []);
 }
 
 export async function getJob(db: D1Database, id: string): Promise<Job | null> {
-  const orm = drizzle(db);
-  const row = await orm.select().from(jobs).where(eq(jobs.id, id)).get();
-  return row ? toJob(db, row) : null;
+  const rows = await queryJobs(db, "WHERE j.id = ?", [id]);
+  return rows[0] ?? null;
 }
 
 export async function saveJob(db: D1Database, input: unknown): Promise<
@@ -58,12 +206,13 @@ export async function saveJob(db: D1Database, input: unknown): Promise<
 
   // 有可靠职位身份时，重复收藏直接返回旧记录，不新建，也不调用模型。
   if (dedupeKey) {
-    const existing = await orm.select().from(jobs).where(eq(jobs.dedupeKey, dedupeKey)).get();
+    const existing = await orm.select({ id: jobs.id, jdText: jobs.jdText }).from(jobs).where(eq(jobs.dedupeKey, dedupeKey)).get();
     if (existing) {
+      const job = await getJob(db, existing.id);
       return {
         ok: true,
         result: {
-          job: await toJob(db, existing),
+          job: job!,
           duplicate: true,
           jdChanged: existing.jdText !== parsed.data.jdText,
           similar: [],
@@ -75,7 +224,7 @@ export async function saveJob(db: D1Database, input: unknown): Promise<
   const similarRows =
     dedupeKey === null
       ? await orm
-          .select()
+          .select({ id: jobs.id })
           .from(jobs)
           .where(and(eq(jobs.company, parsed.data.company), eq(jobs.title, parsed.data.title)))
       : [];
@@ -104,12 +253,13 @@ export async function saveJob(db: D1Database, input: unknown): Promise<
   } catch (error) {
     // 并发收藏同一可靠职位时，唯一索引会挡住第二行。这时返回已有记录，而不是报 500。
     if (dedupeKey) {
-      const raced = await orm.select().from(jobs).where(eq(jobs.dedupeKey, dedupeKey)).get();
+      const raced = await orm.select({ id: jobs.id, jdText: jobs.jdText }).from(jobs).where(eq(jobs.dedupeKey, dedupeKey)).get();
       if (raced) {
+        const job = await getJob(db, raced.id);
         return {
           ok: true,
           result: {
-            job: await toJob(db, raced),
+            job: job!,
             duplicate: true,
             jdChanged: raced.jdText !== parsed.data.jdText,
             similar: [],
@@ -123,7 +273,8 @@ export async function saveJob(db: D1Database, input: unknown): Promise<
   const created = await getJob(db, id);
   const similar: Job[] = [];
   for (const row of similarRows) {
-    similar.push(await toJob(db, row));
+    const item = await getJob(db, row.id);
+    if (item) similar.push(item);
   }
   return {
     ok: true,
@@ -191,32 +342,6 @@ export async function patchJob(db: D1Database, id: string, input: unknown): Prom
 
   const updated = await getJob(db, id);
   return { ok: true, job: updated! };
-}
-
-async function toJob(db: D1Database, row: typeof jobs.$inferSelect): Promise<Job> {
-  const orm = drizzle(db);
-  const application = await orm.select().from(applications).where(eq(applications.jobId, row.id)).get();
-  const draft = await orm.select({ id: drafts.id }).from(drafts).where(eq(drafts.jobId, row.id)).get();
-  return jobSchema.parse({
-    id: row.id,
-    company: row.company,
-    title: row.title,
-    jdText: row.jdText,
-    source: row.source,
-    sourceUrl: row.sourceUrl,
-    dedupeKey: row.dedupeKey,
-    salary: row.salary,
-    city: row.city,
-    jdRevision: row.jdRevision,
-    analysis: row.analysisJson ? analysisSchema.parse(JSON.parse(row.analysisJson)) : null,
-    analysisRevision: row.analysisRevision,
-    analysisStale: Boolean(row.analysisJson) && row.analysisRevision !== row.jdRevision,
-    revision: row.revision,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    appliedDate: application?.appliedDate ?? null,
-    hasDraft: Boolean(draft),
-  });
 }
 
 /** 仅当这次分析仍对应当前 JD 和当前请求时才写入，避免晚到的旧结果盖住新摘要。 */

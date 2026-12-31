@@ -90,7 +90,6 @@ async function createProject(name: string, markdown: string, enabled: boolean) {
     method: "PATCH",
     body: JSON.stringify({
       enabled: true,
-      confirmContribution: true,
       revision: project.revision,
     }),
   });

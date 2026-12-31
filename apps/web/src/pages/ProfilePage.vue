@@ -1,118 +1,169 @@
 <template>
   <section class="grid gap-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">个人资料</h1>
+      <div>
+        <h1 class="text-[27px] font-semibold">个人资料</h1>
+        <p class="mt-1 text-sm text-[var(--muted)]">生成简历的事实来源。姓名和联系方式由你维护，模型不能改写；资料不完整也可以先保存。</p>
+      </div>
       <Button data-testid="save-profile" :loading="saving" @click="save">保存资料</Button>
     </div>
-    <p class="text-sm text-neutral-500">没有完整资料也可以先保存。姓名和联系方式由你本人维护，生成简历时模型不能改写。</p>
+    <OnboardingCard v-if="showOnboarding" :has-master="resumeCount > 0" :has-fresh-job="hasFreshJob" />
     <Alert v-if="error" variant="error">{{ error }}</Alert>
     <p v-if="hint" class="text-sm text-amber-800" data-testid="profile-hint">{{ hint }}</p>
 
-    <form class="grid gap-4 rounded-xl border border-neutral-200 bg-white p-4 md:p-5">
-      <h2 class="text-lg font-semibold">基础资料</h2>
-      <div class="grid gap-2">
-        <Label>姓名</Label>
-        <Input v-model="form.basics.name" data-testid="profile-name" />
-      </div>
-      <div class="grid gap-2">
-        <Label>电话</Label>
-        <Input v-model="form.basics.phone" data-testid="profile-phone" />
-        <p v-if="phoneError" class="text-sm text-red-700" data-testid="profile-phone-error">{{ phoneError }}</p>
-      </div>
-      <div class="grid gap-2">
-        <Label>邮箱</Label>
-        <Input v-model="form.basics.email" data-testid="profile-email" />
-        <p v-if="emailError" class="text-sm text-red-700" data-testid="profile-email-error">{{ emailError }}</p>
-      </div>
-      <div class="grid gap-2">
-        <Label>城市</Label>
-        <Input v-model="form.basics.city" data-testid="profile-city" />
-      </div>
-      <div class="grid gap-2">
-        <Label>链接（每行一个）</Label>
-        <Textarea v-model="linksText" :rows="2" data-testid="profile-links" />
-        <p v-if="linksError" class="text-sm text-red-700" data-testid="profile-links-error">{{ linksError }}</p>
+    <div class="profile-grid">
+      <div class="grid gap-4">
+        <form class="card grid gap-4 p-5">
+          <h2 class="text-lg font-semibold">基础资料</h2>
+          <div class="grid gap-2">
+            <Label>姓名</Label>
+            <Input v-model="form.basics.name" data-testid="profile-name" />
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <div class="grid gap-2">
+              <Label>电话</Label>
+              <Input v-model="form.basics.phone" data-testid="profile-phone" />
+              <p v-if="phoneError" class="text-sm text-red-700" data-testid="profile-phone-error">{{ phoneError }}</p>
+            </div>
+            <div class="grid gap-2">
+              <Label>城市</Label>
+              <Input v-model="form.basics.city" data-testid="profile-city" />
+            </div>
+          </div>
+          <div class="grid gap-2">
+            <Label>邮箱</Label>
+            <Input v-model="form.basics.email" data-testid="profile-email" />
+            <p v-if="emailError" class="text-sm text-red-700" data-testid="profile-email-error">{{ emailError }}</p>
+          </div>
+          <div class="grid gap-2">
+            <Label>链接（每行一个）</Label>
+            <Textarea v-model="linksText" :rows="2" data-testid="profile-links" />
+            <p v-if="linksError" class="text-sm text-red-700" data-testid="profile-links-error">{{ linksError }}</p>
+          </div>
+        </form>
+
+        <div class="card grid gap-3 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold">工作经历</h2>
+            <Button variant="outline" data-testid="add-work" @click="addWork">添加工作经历</Button>
+          </div>
+          <div v-for="(item, index) in form.work" :key="item.id" class="grid gap-2">
+            <div class="flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-3">
+              <div class="min-w-0 flex-1">
+                <strong>{{ item.company || "未填公司" }}</strong>
+                <span v-if="item.title"> · {{ item.title }}</span>
+                <small class="mt-1 block text-[var(--muted)]">{{ item.period || "未填时间" }}</small>
+              </div>
+              <Button size="sm" variant="outline" @click="toggleEdit(`work:${item.id}`)">编辑</Button>
+              <Button size="sm" variant="ghost" class="text-red-700" @click="removeWork(index)">删除</Button>
+            </div>
+            <div v-if="editingKey === `work:${item.id}`" class="grid gap-3 rounded-xl border border-dashed border-[var(--line)] p-3">
+              <div class="grid gap-2">
+                <Label required>公司</Label>
+                <Input v-model="item.company" :data-testid="`work-company-${index}`" />
+              </div>
+              <div class="grid gap-2">
+                <Label>岗位</Label>
+                <Input v-model="item.title" />
+              </div>
+              <div class="grid gap-2">
+                <Label>任职时间</Label>
+                <Input v-model="item.period" />
+              </div>
+              <div class="grid gap-2">
+                <Label>职责</Label>
+                <Textarea v-model="item.responsibilities" :rows="3" />
+              </div>
+              <div class="grid gap-2">
+                <Label>补充说明</Label>
+                <Textarea v-model="item.notes" :rows="2" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card grid gap-3 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold">教育经历</h2>
+            <Button variant="outline" data-testid="add-education" @click="addEducation">添加教育经历</Button>
+          </div>
+          <div v-for="(item, index) in form.education" :key="item.id" class="grid gap-2">
+            <div class="flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-3">
+              <div class="min-w-0 flex-1">
+                <strong>{{ item.school || "未填学校" }}</strong>
+                <span v-if="item.degree"> · {{ item.degree }}</span>
+                <small class="mt-1 block text-[var(--muted)]">{{ item.period || "未填时间" }}</small>
+              </div>
+              <Button size="sm" variant="outline" @click="toggleEdit(`edu:${item.id}`)">编辑</Button>
+              <Button size="sm" variant="ghost" class="text-red-700" @click="form.education.splice(index, 1)">删除</Button>
+            </div>
+            <div v-if="editingKey === `edu:${item.id}`" class="grid gap-3 rounded-xl border border-dashed border-[var(--line)] p-3">
+              <div class="grid gap-2">
+                <Label required>学校</Label>
+                <Input v-model="item.school" :data-testid="`edu-school-${index}`" />
+              </div>
+              <div class="grid gap-2">
+                <Label>学历</Label>
+                <Input v-model="item.degree" />
+              </div>
+              <div class="grid gap-2">
+                <Label>时间</Label>
+                <Input v-model="item.period" />
+              </div>
+              <div class="grid gap-2">
+                <Label>补充说明</Label>
+                <Textarea v-model="item.details" :rows="2" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <h2 class="text-lg font-semibold">教育经历</h2>
-        <Button variant="outline" data-testid="add-education" @click="addEducation">添加教育经历</Button>
-      </div>
-      <div v-for="(item, index) in form.education" :key="item.id" class="grid gap-3 rounded-lg border border-neutral-200 p-3">
-        <div class="grid gap-2">
-          <Label required>学校</Label>
-          <Input v-model="item.school" :data-testid="`edu-school-${index}`" />
+      <div class="card grid gap-4 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold">项目档案</h2>
+          <div class="flex flex-wrap gap-2">
+            <Button variant="outline" data-testid="copy-prompt" @click="copyPrompt">复制项目分析提示词</Button>
+            <Button data-testid="open-upload-project" @click="openUpload">上传项目 MD</Button>
+          </div>
         </div>
-        <div class="grid gap-2">
-          <Label>学历</Label>
-          <Input v-model="item.degree" />
+        <p class="text-sm leading-6 text-[var(--muted)]">
+          在本地 AI 对话中确认本人贡献后导出 MD 再上传。这里只控制启用或停用，上传后默认停用。启用的档案才会参与生成与定制。
+        </p>
+        <div v-if="projects.length === 0" class="rounded-xl border border-dashed border-[var(--line)] px-4 py-8 text-center text-sm text-[var(--muted)]">
+          还没有项目档案。没有 MD 也可以先导入旧简历。
         </div>
-        <div class="grid gap-2">
-          <Label>时间</Label>
-          <Input v-model="item.period" />
-        </div>
-        <div class="grid gap-2">
-          <Label>补充说明</Label>
-          <Textarea v-model="item.details" :rows="2" />
-        </div>
-        <Button variant="ghost" class="w-fit text-red-700" @click="form.education.splice(index, 1)">删除这条教育经历</Button>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <h2 class="text-lg font-semibold">工作经历</h2>
-        <Button variant="outline" data-testid="add-work" @click="addWork">添加工作经历</Button>
-      </div>
-      <div v-for="(item, index) in form.work" :key="item.id" class="grid gap-3 rounded-lg border border-neutral-200 p-3">
-        <div class="grid gap-2">
-          <Label required>公司</Label>
-          <Input v-model="item.company" :data-testid="`work-company-${index}`" />
-        </div>
-        <div class="grid gap-2">
-          <Label>岗位</Label>
-          <Input v-model="item.title" />
-        </div>
-        <div class="grid gap-2">
-          <Label>任职时间</Label>
-          <Input v-model="item.period" />
-        </div>
-        <div class="grid gap-2">
-          <Label>职责</Label>
-          <Textarea v-model="item.responsibilities" :rows="3" />
-        </div>
-        <div class="grid gap-2">
-          <Label>补充说明</Label>
-          <Textarea v-model="item.notes" :rows="2" />
-        </div>
-        <Button variant="ghost" class="w-fit text-red-700" @click="form.work.splice(index, 1)">删除这条工作经历</Button>
-      </div>
-    </form>
-
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold">项目档案</h2>
-      <div class="flex flex-wrap gap-2">
-        <Button variant="outline" data-testid="copy-prompt" @click="copyPrompt">复制项目分析提示词</Button>
-        <Button data-testid="open-upload-project" @click="openUpload">上传项目 MD</Button>
+        <article v-for="project in projects" :key="project.id" class="grid gap-3 rounded-xl border border-[var(--line)] p-4" :data-testid="`project-${project.id}`">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <strong>{{ project.name }}</strong>
+              <p class="text-sm text-[var(--muted)]">
+                {{ project.enabled ? "已启用" : "已停用" }} · {{ formatLocalTime(project.updatedAt) }}
+                · 关联：{{ companyLabel(project.companyId) }}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              :variant="project.enabled ? 'outline' : 'default'"
+              :data-testid="`toggle-project-${project.id}`"
+              @click="toggleProject(project)"
+            >
+              {{ project.enabled ? "停用" : "启用" }}
+            </Button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" @click="previewProject(project)">预览原文</Button>
+            <Button size="sm" variant="outline" @click="editProject(project)">编辑</Button>
+            <Button size="sm" variant="outline" @click="downloadProject(project)">下载</Button>
+            <Button size="sm" variant="outline" @click="startReplace(project)">替换</Button>
+            <Button size="sm" variant="outline" @click="openCompany(project)">关联工作经历</Button>
+            <Button size="sm" variant="ghost" class="text-red-700" @click="removeProject(project)">删除</Button>
+          </div>
+        </article>
       </div>
     </div>
-    <div v-if="projects.length === 0" class="rounded-lg border border-dashed border-neutral-200 bg-white px-4 py-8 text-center text-sm text-neutral-500">
-      还没有项目档案。没有 MD 也可以先导入旧简历。
-    </div>
-    <article v-for="project in projects" :key="project.id" class="grid gap-3 rounded-xl border border-neutral-200 bg-white p-4" :data-testid="`project-${project.id}`">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <strong>{{ project.name }}</strong>
-        <span class="text-sm text-neutral-500">{{ project.enabled ? "已启用" : "未启用" }} · {{ formatLocalTime(project.updatedAt) }}</span>
-      </div>
-      <pre class="md-preview max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-neutral-50 p-3 text-sm" data-testid="project-preview">{{ previewMarkdownAsText(project.markdown) }}</pre>
-      <div class="flex flex-wrap gap-2">
-        <Button variant="outline" @click="downloadProject(project)">下载</Button>
-        <Button variant="outline" @click="startReplace(project)">替换</Button>
-        <Button v-if="!project.enabled" @click="enableProject(project)">确认贡献并启用</Button>
-        <Button v-else variant="outline" @click="disableProject(project)">停用</Button>
-        <Button variant="ghost" class="text-red-700" @click="removeProject(project)">删除</Button>
-      </div>
-    </article>
 
-    <Dialog v-model:open="showUpload" title="上传项目 Markdown" :fullscreen="isNarrow">
+    <Dialog v-model:open="showUpload" :title="replaceTarget ? '替换项目 Markdown' : '上传项目 Markdown'" :fullscreen="isNarrow">
       <div class="grid gap-2">
         <Label required>项目名称</Label>
         <Input v-model="uploadName" data-testid="project-name" />
@@ -128,7 +179,30 @@
       <p v-if="uploadHint" class="text-sm text-amber-800" data-testid="project-upload-hint">{{ uploadHint }}</p>
       <template #footer>
         <Button variant="outline" @click="showUpload = false">取消</Button>
-        <Button data-testid="save-project" @click="saveProject">保存为未启用</Button>
+        <Button data-testid="save-project" @click="saveProject">{{ replaceTarget ? "确认替换" : "保存为停用" }}</Button>
+      </template>
+    </Dialog>
+
+    <Dialog v-model:open="showPreview" :title="previewTarget?.name || '预览原文'" :fullscreen="isNarrow">
+      <pre class="md-preview max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-md bg-neutral-50 p-3 text-sm">{{ previewMarkdownAsText(previewTarget?.markdown || "") }}</pre>
+    </Dialog>
+
+    <Dialog v-model:open="showEdit" title="编辑项目档案" :fullscreen="isNarrow">
+      <Textarea v-model="editMarkdown" :rows="12" data-testid="project-edit-markdown" />
+      <template #footer>
+        <Button variant="outline" @click="showEdit = false">取消</Button>
+        <Button data-testid="save-project-edit" @click="saveProjectEdit">保存</Button>
+      </template>
+    </Dialog>
+
+    <Dialog v-model:open="showCompany" title="关联工作经历">
+      <select v-model="companyChoice" class="h-9 rounded-md border border-[var(--line)] px-3 text-sm" data-testid="project-company">
+        <option value="">个人项目</option>
+        <option v-for="item in form.work" :key="item.id" :value="item.id">{{ item.company || "未填公司" }}</option>
+      </select>
+      <template #footer>
+        <Button variant="outline" @click="showCompany = false">取消</Button>
+        <Button @click="saveCompany">保存</Button>
       </template>
     </Dialog>
   </section>
@@ -143,9 +217,12 @@ import {
   optionalPhoneError,
   previewMarkdownAsText,
   profileLinkError,
+  shouldShowOnboarding,
   utf8ByteLength,
+  type Job,
   type Profile,
   type Project,
+  type ResumeRecord,
 } from "@boring-ai-resume/shared";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -153,6 +230,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import OnboardingCard from "../components/OnboardingCard.vue";
 import { api } from "../api";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
@@ -164,14 +242,27 @@ const phoneError = ref("");
 const linksError = ref("");
 const saving = ref(false);
 const projects = ref<Project[]>([]);
+const jobs = ref<Job[]>([]);
+const resumeCount = ref(0);
 const showUpload = ref(false);
+const showPreview = ref(false);
+const showEdit = ref(false);
+const showCompany = ref(false);
 const uploadName = ref("");
 const uploadMarkdown = ref("");
 const uploadHint = ref("");
 const replaceTarget = ref<Project | null>(null);
+const previewTarget = ref<Project | null>(null);
+const editTarget = ref<Project | null>(null);
+const editMarkdown = ref("");
+const companyTarget = ref<Project | null>(null);
+const companyChoice = ref("");
+const editingKey = ref("");
 const linksText = ref("");
 const viewportWidth = ref(typeof window === "undefined" ? 1024 : window.innerWidth);
-const isNarrow = computed(() => viewportWidth.value <= 480);
+const isNarrow = computed(() => viewportWidth.value <= 760);
+const hasFreshJob = computed(() => jobs.value.some((job) => Boolean(job.analysis) && !job.analysisStale));
+const showOnboarding = computed(() => shouldShowOnboarding(resumeCount.value, jobs.value));
 const form = reactive({
   basics: { name: "", phone: "", email: "", city: "" },
   education: [] as Profile["education"],
@@ -183,12 +274,30 @@ function onResize() {
   viewportWidth.value = window.innerWidth;
 }
 
+function toggleEdit(key: string) {
+  editingKey.value = editingKey.value === key ? "" : key;
+}
+
 function addEducation() {
-  form.education.push({ id: crypto.randomUUID(), school: "", degree: "", period: "", details: "" });
+  const item = { id: crypto.randomUUID(), school: "", degree: "", period: "", details: "" };
+  form.education.push(item);
+  editingKey.value = `edu:${item.id}`;
 }
 
 function addWork() {
-  form.work.push({ id: crypto.randomUUID(), company: "", title: "", period: "", responsibilities: "", notes: "" });
+  const item = { id: crypto.randomUUID(), company: "", title: "", period: "", responsibilities: "", notes: "" };
+  form.work.push(item);
+  editingKey.value = `work:${item.id}`;
+}
+
+function removeWork(index: number) {
+  if (!confirm("删除这条工作经历？")) return;
+  form.work.splice(index, 1);
+}
+
+function companyLabel(companyId: string | null) {
+  if (!companyId) return "个人项目";
+  return form.work.find((item) => item.id === companyId)?.company || "已关联工作经历";
 }
 
 async function load() {
@@ -203,6 +312,8 @@ async function load() {
     form.work = profile.work;
     form.revision = profile.revision;
     projects.value = await api<Project[]>("/api/projects");
+    jobs.value = await api<Job[]>("/api/jobs");
+    resumeCount.value = (await api<ResumeRecord[]>("/api/resumes")).length;
   } catch (err) {
     error.value = err instanceof Error ? err.message : "无法读取个人资料";
   }
@@ -331,19 +442,50 @@ function startReplace(project: Project) {
   showUpload.value = true;
 }
 
-async function enableProject(project: Project) {
-  if (!confirm("已核对本人贡献，可用于生成简历？")) return;
-  await api(`/api/projects/${project.id}`, {
+function previewProject(project: Project) {
+  previewTarget.value = project;
+  showPreview.value = true;
+}
+
+function editProject(project: Project) {
+  editTarget.value = project;
+  editMarkdown.value = project.markdown;
+  showEdit.value = true;
+}
+
+async function saveProjectEdit() {
+  if (!editTarget.value) return;
+  await api(`/api/projects/${editTarget.value.id}`, {
     method: "PATCH",
-    body: JSON.stringify({ enabled: true, confirmContribution: true, revision: project.revision }),
+    body: JSON.stringify({ markdown: editMarkdown.value, revision: editTarget.value.revision }),
   });
+  showEdit.value = false;
   projects.value = await api<Project[]>("/api/projects");
 }
 
-async function disableProject(project: Project) {
+function openCompany(project: Project) {
+  companyTarget.value = project;
+  companyChoice.value = project.companyId ?? "";
+  showCompany.value = true;
+}
+
+async function saveCompany() {
+  if (!companyTarget.value) return;
+  await api(`/api/projects/${companyTarget.value.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      companyId: companyChoice.value || null,
+      revision: companyTarget.value.revision,
+    }),
+  });
+  showCompany.value = false;
+  projects.value = await api<Project[]>("/api/projects");
+}
+
+async function toggleProject(project: Project) {
   await api(`/api/projects/${project.id}`, {
     method: "PATCH",
-    body: JSON.stringify({ enabled: false, revision: project.revision }),
+    body: JSON.stringify({ enabled: !project.enabled, revision: project.revision }),
   });
   projects.value = await api<Project[]>("/api/projects");
 }
@@ -370,3 +512,17 @@ onMounted(() => {
 });
 onUnmounted(() => window.removeEventListener("resize", onResize));
 </script>
+
+<style scoped>
+.profile-grid {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

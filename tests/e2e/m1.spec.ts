@@ -47,7 +47,7 @@ test("owner can open three pages and save the same job twice", async ({ page }) 
   await page.goto("/jobs");
   await page.reload();
   await expect(page.getByRole("heading", { name: "岗位库" })).toBeVisible();
-  await expect(page.getByTestId("job-table").locator("tbody tr").filter({ hasText: company })).toHaveCount(1);
-  await expect(page.getByTestId("job-table").getByText(company)).toBeVisible();
-  await expect(page.getByTestId("job-table")).not.toContainText("T08:");
+  await expect(page.getByTestId("job-list").locator("button").filter({ hasText: company })).toHaveCount(1);
+  await expect(page.getByTestId("job-list").getByText(company)).toBeVisible();
+  await expect(page.getByTestId("job-list")).not.toContainText("T08:");
 });

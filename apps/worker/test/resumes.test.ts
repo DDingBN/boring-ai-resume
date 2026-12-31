@@ -90,7 +90,6 @@ describe("T009 master resumes", () => {
       method: "PATCH",
       body: JSON.stringify({
         enabled: true,
-        confirmContribution: true,
         revision: enabledProject.revision,
       }),
     });
@@ -115,7 +114,6 @@ describe("T009 master resumes", () => {
       method: "PATCH",
       body: JSON.stringify({
         enabled: true,
-        confirmContribution: true,
         revision: excludedProject.revision,
       }),
     });

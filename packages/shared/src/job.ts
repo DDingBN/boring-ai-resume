@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { applicationSchema } from "./application";
+import { JOB_PROGRESS_STATUSES } from "./job-progress";
 import { analysisSchema } from "./resume";
 import { isHttpUrl } from "./validate";
 
@@ -57,6 +59,16 @@ export const jobSchema = z.object({
   updatedAt: z.string(),
   appliedDate: z.string().nullable(),
   hasDraft: z.boolean(),
+  /** 草稿里还没审的建议条数。没有草稿就是 0。 */
+  pendingSuggestionCount: z.number().int().nonnegative(),
+  /** 草稿建议总数。没有草稿就是 0。 */
+  suggestionCount: z.number().int().nonnegative(),
+  /** 草稿还在，但 JD 已经改过，旧稿对不上当前正文。 */
+  draftStale: z.boolean(),
+  latestVersionNo: z.number().int().positive().nullable(),
+  application: applicationSchema.extend({ versionNo: z.number().int().positive() }).nullable(),
+  /** 列表标签用的派生状态，只读推算，不入库。 */
+  progressStatus: z.enum(JOB_PROGRESS_STATUSES),
 });
 
 export const jobAnalyzeSchema = z.object({

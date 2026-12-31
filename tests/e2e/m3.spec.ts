@@ -20,10 +20,9 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   });
   await page.getByTestId("save-project").click();
   const projectCard = page.locator("article").filter({ hasText: "M3 订单列表" });
-  await expect(projectCard.getByText("未启用 ·")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
-  await projectCard.getByRole("button", { name: "确认贡献并启用" }).click();
-  await expect(projectCard.getByText("已启用 ·")).toBeVisible();
+  await expect(projectCard.getByText("已停用")).toBeVisible();
+  await projectCard.getByRole("button", { name: "启用" }).click();
+  await expect(projectCard.getByText("已启用")).toBeVisible();
 
   await page.getByRole("link", { name: "我的简历" }).click();
   await page.getByTestId("open-import").click();
@@ -74,8 +73,10 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   await expect(page.getByTestId("applied-date")).toBeVisible();
 
   await page.getByRole("link", { name: "我的简历" }).click();
+  const resumeCard = page.locator("article").filter({ hasText: "M3 母版" });
+  await resumeCard.getByRole("button", { name: "更多" }).click();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator("article").filter({ hasText: "M3 母版" }).getByRole("button", { name: "删除" }).click();
+  await page.getByRole("menuitem", { name: "删除" }).click();
 
   await page.getByRole("link", { name: "岗位库" }).click();
   await page.getByText("M3 示例科技").first().click();
@@ -95,6 +96,59 @@ test("job detail stays usable at 375px", async ({ page }) => {
   const box = await page.getByTestId("analyze-jd").boundingBox();
   expect(box).toBeTruthy();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("desktop master-detail, status filters and no console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login(page);
+  errors.length = 0;
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("筛选科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("jobs-master-detail")).toBeVisible();
+  await expect(page.getByTestId("job-list")).toBeVisible();
+  await expect(page.getByTestId("job-detail")).toBeVisible();
+  await expect(page.getByTestId("filter-all")).toBeVisible();
+  await expect(page.getByTestId("filter-pending_analysis")).toBeVisible();
+  await page.getByTestId("filter-pending_analysis").click();
+  await expect(page.getByTestId("job-list")).toContainText("筛选科技");
+  expect(errors.filter((item) => !item.includes("favicon"))).toEqual([]);
+});
+
+test("375px can read status, versions and record an application", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-paste").fill("林示例\n参与订单模块开发");
+  await page.getByTestId("parse-resume").click();
+  await page.getByTestId("save-resume").click();
+  await expect(page.getByText("母版已保存")).toBeVisible();
+
+  await page.getByRole("link", { name: "岗位库" }).click();
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("手机科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("job-status")).toBeVisible();
+  await page.getByTestId("analyze-jd").click();
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("review-panel")).toBeVisible();
+  await page.getByTestId("export-job").click();
+  await expect(page.getByTestId("version-list")).toContainText("V1");
+  await page.getByTestId("record-application").click();
+  await expect(page.getByTestId("confirm-application")).toBeVisible();
+  await page.getByTestId("confirm-application").click();
+  await expect(page.getByTestId("applied-date")).toBeVisible();
+  await expect(page.getByTestId("job-status")).toContainText("已投递");
 });
 
 test("opening a new job detail does not request missing draft or application", async ({ page }) => {

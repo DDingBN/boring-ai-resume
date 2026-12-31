@@ -40,6 +40,16 @@ export {
   type JobSaveResult,
 } from "./job";
 export {
+  JOB_PROGRESS_STATUSES,
+  countDraftSuggestions,
+  deriveJobProgressStatus,
+  jobProgressLabel,
+  jobProgressStep,
+  shouldShowOnboarding,
+  type JobProgressInput,
+  type JobProgressStatus,
+} from "./job-progress";
+export {
   projectCreateSchema,
   projectPatchSchema,
   projectSchema,

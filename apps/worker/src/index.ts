@@ -319,7 +319,7 @@ app.get("*", async (c) => {
 });
 
 const SPA_SHELL =
-  "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\" /><title>求职助手</title></head><body><div id=\"app\"></div></body></html>";
+  "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\" /><title>Boring AI Resume</title></head><body><div id=\"app\"></div></body></html>";
 
 async function serveWorkbenchPage(c: AppContext, path: string) {
   if (!c.env.ASSETS) {

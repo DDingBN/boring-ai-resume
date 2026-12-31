@@ -20,9 +20,9 @@
 | packages/shared | TypeScript、Zod | 请求/响应、简历模型、纯函数合并和输入校验 |
 | tests | Vitest、Playwright | 业务规则、插件样例、关键浏览器路径 |
 
-使用 pnpm workspace 和锁文件。Web 产物由同一 Worker 的 Static Assets 托管，浏览器只访问同源 /api/*。显式保证 /api/* 走 Worker 且错误返回 JSON，不被 SPA fallback 接成 HTML。主路由只有 /profile、/resumes、/jobs，详情用路由参数、抽屉或页内切换。
+使用 pnpm workspace 和锁文件。Web 产物由同一 Worker 的 Static Assets 托管，浏览器只访问同源 /api/*。显式保证 /api/* 走 Worker 且错误返回 JSON，不被 SPA fallback 接成 HTML。主路由只有 /profile、/resumes、/jobs，岗位详情保留 `/jobs/:id`。桌面端岗位库用主从布局：左侧列表常驻，右侧详情；审核时建议与 A4 并排。
 
-**前端样式**　工作台使用 shadcn-vue 默认的现代极简风格：清爽留白、克制配色、高可读性，避免传统后台风。组件基于 Reka UI 与 TailwindCSS，不与其他组件库混用。中文 A4 预览和 `@media print` 打印样式单独保证清晰、不截断。桌面端与 375px 移动端布局都要完整可见。
+**前端样式**　品牌名为 **Boring AI Resume**。工作台使用浅色背景加蓝色主题，左侧栏宽 232px。组件基于 Reka UI 与 TailwindCSS，不与其他组件库混用。中文 A4 预览和 `@media print` 打印样式单独保证清晰、不截断。桌面优先；`≤1180px` 时审核与 A4 改为上下排列，个人资料改为单列。`≤760px`（含 375px）时侧栏改为顶部可换行导航，岗位库改为列表到详情两级。手机上查看状态、记录投递、查看版本必须完整可用，审核可用即可。
 
 **字体**　工作台英文和数字优先 `Inter`，苹果设备中文优先 `PingFang SC`，其他平台中文优先本地分片加载的 `MiSans`，并回退到 `"Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`。字体文件随前端构建发布，`font-display: swap`，加载失败时不阻塞页面。A4 预览和打印使用 `"PingFang SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif`，不依赖外链字体。
 
@@ -35,7 +35,7 @@ D1 是唯一业务数据源。浏览器可临时保留尚未提交的导入原�
 | D1 表 | 关键字段与约束 |
 |---|---|
 | profiles | 单行固定 ID。basics_json、education_json、work_json、revision。工作项有稳定 ID |
-| projects | name、company_id 可空（关联工作项 ID）、markdown、enabled、revision。上传默认停用，用户确认后启用 |
+| projects | name、company_id 可空（关联工作项 ID）、markdown、enabled、revision。上传默认停用，用户可直接切换启用，不必再传确认字段 |
 | resumes | name、body_json、is_default、revision。仅一行可为默认。删除前解除默认，已生成的版本保留 |
 | jobs | company、title、jd_text、source、source_url、dedupe_key、salary、city、jd_revision、analysis_json、analysis_revision、revision |
 | drafts | job_id 唯一、base_resume_id 可空、base_json、jd_revision、suggestions_json、decisions_json、revision。保存当时母版副本和建议，不实时引用母版 |
@@ -48,6 +48,7 @@ D1 是唯一业务数据源。浏览器可临时保留尚未提交的导入原�
 - 对非空 dedupe_key 建唯一索引。优先取站点与可靠职位 ID，其次取去掉已知跟踪参数的职位详情 URL。保留影响岗位身份的参数。无可靠链接时只提示相似公司与岗位，不能自动合并。招聘列表页地址不可用作单一岗位 ID。
 - 同一岗位重复收藏返回旧记录。正文变更需明确确认，递增 jd_revision，标记摘要与草稿已过期。原草稿可读，重做前询问是否替换。分析缓存仅按 JD 版本失效。
 - 更新默认母版、必要的关联写入使用 D1 batch 或单条条件写入。版本号由数据库在单次插入中分配，唯一冲突有限重试。不要在外部模型或 Notion 请求期间持有数据库事务。
+- 岗位进度不入库，也不新增 `status` 字段。列表和详情按现有 7 张表动态推导：有投递记录为 `applied`；否则有导出版本为 `exported`；否则有草稿且待处理建议大于 0 为 `reviewing`；否则有草稿且待处理为 0 为 `ready_to_export`；否则摘要存在且未过期为 `analyzed`；否则摘要存在但已过期为 `analysis_stale`；其余为 `pending_analysis`。待处理计数：建议对应决定不存在或为 `pending`。详情步骤条五步：收藏 → 分析 → 定制审核 → 导出 → 已投递。
 
 ### 2.1 简历和审核契约
 
@@ -92,11 +93,11 @@ type Decision =
 | 方法与路径 | 核心输入 → 输出 | 约束 |
 |---|---|---|
 | GET /profile、PUT /profile | 基本资料、教育、工作数组、revision → 资料 | 保存不调用 AI |
-| GET /projects、POST /projects、PATCH /projects/:id、DELETE /projects/:id | 项目名称、Markdown、确认状态 → 项目 | 只保存和管理档案 |
+| GET /projects、POST /projects、PATCH /projects/:id、DELETE /projects/:id | 项目名称、Markdown、enabled、revision → 项目 | 只保存和管理档案。PATCH 传 `{ enabled, revision }` 即可切换启用；旧字段 `confirmContribution` 可忽略 |
 | GET /resumes、GET /resumes/:id、POST /resumes、PATCH /resumes/:id、DELETE /resumes/:id | name、body、isDefault → 母版 | 复制复用 POST，分配新 ID |
 | POST /resumes/parse | 校对后的简历正文 → 未保存 Resume 草稿 | 只做结构化整理。合法本应用 JSON 走本地校验跳过模型 |
 | POST /resumes/generate | targetRole、pageTarget、focus、includeIds、excludeIds → 未保存 Resume 草稿 | 必读项目与排除项目不得重叠。只使用启用档案和本人资料 |
-| GET /jobs、GET /jobs/:id、POST /jobs、PATCH /jobs/:id | company、title、jdText、可选来源字段 → 岗位与是否重复 | POST 只保存，绝不调用模型或 Notion。详情带 `hasDraft`，便于空状态不探测缺失草稿 |
+| GET /jobs、GET /jobs/:id、POST /jobs、PATCH /jobs/:id | company、title、jdText、可选来源字段 → 岗位与是否重复 | POST 只保存，绝不调用模型或 Notion。列表保持 `{ data: Job[] }` 和 `updated_at DESC`。列表、详情、新建和更新都返回 `analysisStale`、`appliedDate`、`hasDraft`、`pendingSuggestionCount`、`suggestionCount`、`draftStale`、`latestVersionNo`、`application`（含 `versionNo`）、`progressStatus`。`GET /jobs` 用单条只读 LEFT JOIN 聚合草稿、投递和最新版本号，不读 `base_json` 和版本正文 |
 | POST /jobs/:id/analyze | jdRevision、force 默认 false → Analysis | 相同版本命中缓存直接返回。只向模型提供 JD |
 | POST /jobs/:id/tailor | resumeId、resumeRevision、jdRevision、旧稿 revision 如有 → 草稿 | 只在用户点击开始定制后执行。缺摘要或已过期返回 409 |
 | GET /jobs/:id/draft、PATCH /jobs/:id/draft | revision、建议决定 → 草稿和派生预览 | 按 revision 条件更新，旧写入不覆盖新编辑 |
@@ -128,9 +129,9 @@ POST /applications/:id/sync 可选传入 resolution。仅当状态为 needs_chec
 | 任务 | 给模型的材料 | 输出约束 |
 |---|---|---|
 | parse | 已校对、去除联系方式的旧简历正文 | 只重组原有文字，缺项留空 |
-| generate | 个人工作记录、已确认的启用项目、用户的方向和选择 | 形成可编辑母版。不得虚构技能、年限或成果 |
+| generate | 个人工作记录、用户在本地确认并启用的项目、用户的方向和选择 | 形成可编辑母版。不得虚构技能、年限或成果 |
 | analyze | 仅 JD 正文 | 仅 duties、required、preferred。没有就返回空数组。禁止评分、风险和追问 |
-| tailor | JD、母版职业内容、已确认的启用项目及相关工作资料 | 仅返回建议和事实引用。没有依据时返回空列表 |
+| tailor | JD、母版职业内容、用户在本地确认并启用的项目及相关工作资料 | 仅返回建议和事实引用。没有依据时返回空列表 |
 
 给 tailor 的系统提示词可从下面开始。传入的数据块与系统指令分离，不授予模型写库或调用工具的权限。
 

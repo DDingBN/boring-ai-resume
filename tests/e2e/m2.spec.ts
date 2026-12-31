@@ -38,7 +38,7 @@ test("profile can be saved and projects upload stays disabled", async ({ page })
   });
   await expect(page.getByTestId("project-preview").or(page.locator(".md-preview"))).toContainText("<script>alert(1)</script>");
   await page.getByTestId("save-project").click();
-  await expect(page.getByText("未启用")).toBeVisible();
+  await expect(page.getByText("已停用")).toBeVisible();
   await expect(page.locator("script", { hasText: "alert(1)" })).toHaveCount(0);
 });
 

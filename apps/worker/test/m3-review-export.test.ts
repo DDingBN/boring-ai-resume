@@ -44,7 +44,7 @@ async function setupJob() {
   const project = (await projectRes.json()).data;
   await authed(`/api/projects/${project.id}`, {
     method: "PATCH",
-    body: JSON.stringify({ enabled: true, confirmContribution: true, revision: project.revision }),
+    body: JSON.stringify({ enabled: true, revision: project.revision }),
   });
   const resume = (await (await authed("/api/resumes", {
     method: "POST",
