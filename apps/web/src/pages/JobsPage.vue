@@ -69,7 +69,7 @@
           >
             <span class="flex items-start justify-between gap-2">
               <strong>{{ job.company }}</strong>
-              <span class="status-pill" :data-status="job.progressStatus">{{ statusLabel(job) }}</span>
+              <span class="status-pill" :class="statusPillClass(job.progressStatus)" :data-status="job.progressStatus">{{ statusLabel(job) }}</span>
             </span>
             <span class="mt-0.5 block text-sm text-[var(--muted)]">{{ job.title }}</span>
             <span class="mt-2 flex flex-wrap gap-1.5 text-[11.5px] text-[var(--muted)]">
@@ -157,6 +157,7 @@ import { Textarea } from "@/components/ui/textarea";
 import OnboardingCard from "../components/OnboardingCard.vue";
 import { api } from "../api";
 import { sourceLabel } from "../source-label";
+import { statusPillClass } from "../status-pill";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
 import { refreshWorkspace } from "../workspace";
@@ -398,14 +399,6 @@ onUnmounted(() => {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 700;
-}
-.status-pill {
-  border-radius: 99px;
-  background: #eef1f4;
-  padding: 3px 9px;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 @media (max-width: 760px) {
   .jobs-layout {

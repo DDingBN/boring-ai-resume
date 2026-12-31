@@ -22,6 +22,9 @@
   --muted: #687786;
   --line: #dde3e8;
   --bg: #f5f6f8;
+  --green: #1d8a5f;
+  --amber: #a86a12;
+  --red: #b3261e;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -163,6 +166,45 @@ a {
   border: 1px solid var(--line);
   border-radius: 16px;
   background: #fff;
+}
+
+/* 岗位走到哪一步，用颜色一眼分开。列表卡片和详情头部共用这一套，避免两处各写各的。 */
+.status-pill {
+  border-radius: 99px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* 待分析：暖黄底 + 琥珀字，对应原型 .p-todo */
+.status-pill.p-todo {
+  background: #fdf3e0;
+  color: var(--amber);
+}
+/* 摘要过期：浅红底 + 红字，对应原型 .p-stale */
+.status-pill.p-stale {
+  background: #fde8e8;
+  color: var(--red);
+}
+/* 已分析、待导出：浅蓝底 + 深蓝字，对应原型 .p-ready */
+.status-pill.p-ready {
+  background: #e6f0fa;
+  color: #175a9e;
+}
+/* 审核中：主题浅蓝底 + 蓝字，对应原型 .p-review */
+.status-pill.p-review {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* 已导出：同样浅蓝底蓝字，但底色跟审核中一样用 accent-soft，对应原型 .p-export */
+.status-pill.p-export {
+  background: #e8edfd;
+  color: var(--accent);
+}
+/* 已投递：浅绿底 + 绿字，对应原型 .p-applied */
+.status-pill.p-applied {
+  background: #e5f4ec;
+  color: var(--green);
 }
 
 @media (max-width: 760px) {

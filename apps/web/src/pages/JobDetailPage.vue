@@ -19,18 +19,41 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="status-pill" data-testid="job-status">{{ statusLabel }}</span>
+          <span class="status-pill" :class="statusPillClass(job.progressStatus)" :data-status="job.progressStatus" data-testid="job-status">{{ statusLabel }}</span>
           <Button variant="outline" size="sm" class="hidden min-[761px]:inline-flex" data-testid="toggle-job-list" @click="emit('toggle-collapse')">
             {{ collapsed ? "展开岗位列表" : "收起岗位列表" }}
           </Button>
         </div>
       </div>
 
-      <ol class="flow no-print" data-testid="job-flow">
-        <li v-for="(step, index) in flowSteps" :key="step" :class="{ done: currentStep > index || (job.progressStatus === 'applied' && index === 4) }">
-          <i>{{ currentStep > index ? "✓" : index + 1 }}</i>{{ step }}
-        </li>
-      </ol>
+      <!-- 五步进度：桌面用灰线把节点撑开；对勾用 SVG 居中，避免字体 ✓ 在圆圈里偏移。 -->
+      <div class="flow no-print" data-testid="job-flow">
+        <template v-for="(step, index) in flowSteps" :key="step">
+          <span v-if="index > 0" class="bar" aria-hidden="true"></span>
+          <span class="st" :class="{ done: isFlowStepDone(index) }">
+            <i>
+              <svg
+                v-if="isFlowStepChecked(index)"
+                class="flow-check"
+                viewBox="0 0 24 24"
+                width="12"
+                height="12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M20 6 9 17l-5-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <template v-else>{{ index + 1 }}</template>
+            </i>{{ step }}
+          </span>
+        </template>
+      </div>
 
       <Alert v-if="job.analysisStale" variant="error" data-testid="analysis-stale">
         正文已更新，旧摘要已过期。请重新分析后再定制。
@@ -214,6 +237,7 @@ import A4Preview from "../components/A4Preview.vue";
 import { api } from "../api";
 import { diffParts } from "../diff-parts";
 import { sourceLabel } from "../source-label";
+import { statusPillClass } from "../status-pill";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
 
@@ -247,6 +271,17 @@ const selectedApplyResume = computed(() => versions.value.find((item) => item.id
 const nextVersionNo = computed(() => (job.value?.latestVersionNo ?? 0) + 1);
 const flowSteps = ["收藏", "分析", "定制审核", "导出", "已投递"];
 const currentStep = computed(() => (job.value ? jobProgressStep(job.value.progressStatus) : 1));
+
+/** 这一步是否已经走过。已投递时最后一步也算完成，和原型步骤条一致。 */
+function isFlowStepDone(index: number) {
+  return currentStep.value > index || (job.value?.progressStatus === "applied" && index === 4);
+}
+
+/** 圆圈里画对勾：只有真正完成的步骤才换掉数字。 */
+function isFlowStepChecked(index: number) {
+  return currentStep.value > index;
+}
+
 const statusLabel = computed(() =>
   job.value
     ? jobProgressLabel(job.value.progressStatus, {
@@ -527,42 +562,55 @@ watch(
 .flow {
   display: flex;
   align-items: center;
-  gap: 8px;
   overflow-x: auto;
   margin: 18px 0;
   padding: 13px 16px;
   border: 1px solid var(--line);
   border-radius: 13px;
   background: #f7f9fa;
-  list-style: none;
 }
-.flow li {
+.flow .st {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
 }
-.flow li i {
-  display: grid;
+.flow .st i {
+  display: flex;
   width: 23px;
   height: 23px;
-  place-items: center;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   border: 1.5px solid #c4ced7;
   border-radius: 50%;
   background: #fff;
   font-style: normal;
   font-size: 11.5px;
+  line-height: 1;
 }
-.flow li.done {
+.flow .flow-check {
+  display: block;
+}
+.flow .st.done {
   color: var(--ink);
   font-weight: 600;
 }
-.flow li.done i {
+.flow .st.done i {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
+}
+/* 相邻步骤之间的灰线，flex:1 把五个节点均匀撑满整行。颜色跟原型 .bar 一致。 */
+.flow .bar {
+  flex: 1;
+  height: 1.5px;
+  min-width: 12px;
+  margin: 0 12px;
+  background: #d8dfe5;
 }
 .detail-grid {
   display: grid;
@@ -576,14 +624,6 @@ watch(
   top: 18px;
   min-width: 0;
   max-width: 100%;
-}
-.status-pill {
-  border-radius: 99px;
-  background: var(--accent-soft);
-  padding: 3px 9px;
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 700;
 }
 @media (max-width: 1180px) {
   .detail-grid {
@@ -601,8 +641,12 @@ watch(
     gap: 8px 10px;
     padding: 10px 12px;
   }
-  .flow li {
+  .flow .st {
     white-space: nowrap;
+  }
+  /* 手机换行后横线会对不齐，直接藏掉，靠紧凑间距把五步都留在 375px 里。 */
+  .flow .bar {
+    display: none;
   }
 }
 </style>

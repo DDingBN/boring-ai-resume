@@ -208,6 +208,191 @@ test("375px can read status, versions and record an application", async ({ page 
   await expect(page.getByTestId("job-status")).toContainText("已投递");
 });
 
+async function pillColors(locator: import("@playwright/test").Locator) {
+  return locator.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, color: style.color };
+  });
+}
+
+test("desktop status pills and five-step flow match the prototype colors and connectors", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login(page);
+
+  await page.getByRole("link", { name: "个人资料" }).click();
+  await page.getByTestId("open-upload-project").click();
+  await page.getByTestId("project-name").fill("色板订单列表");
+  await page.getByTestId("project-file").setInputFiles({
+    name: "order.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# 订单列表\n本人定位长列表瓶颈并接入团队封装的虚拟滚动组件，未参与 SSE，无性能数字。"),
+  });
+  await page.getByTestId("save-project").click();
+  const projectCard = page.locator("article").filter({ hasText: "色板订单列表" });
+  await projectCard.getByRole("button", { name: "启用" }).click();
+  await expect(projectCard.getByText("已启用")).toBeVisible();
+
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-paste").fill("林示例\n参与订单模块开发\n负责订单列表页面");
+  await page.getByTestId("parse-resume").click();
+  await page.getByTestId("save-resume").click();
+  await expect(page.getByText("母版已保存")).toBeVisible();
+
+  await page.getByRole("link", { name: "岗位库" }).click();
+
+  async function createJob(company: string, salary?: string) {
+    await page.getByTestId("open-create-job").click();
+    await page.getByTestId("job-company").fill(company);
+    await page.getByTestId("job-title").fill("前端");
+    await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
+    if (salary) await page.getByTestId("job-salary").fill(salary);
+    await page.getByTestId("save-job").click();
+    await expect(page.getByRole("heading", { name: `${company} · 前端` })).toBeVisible();
+    await expect(page.getByTestId("analyze-jd")).toBeVisible();
+  }
+
+  await createJob("色板待分析", "20-30K");
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "pending_analysis");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(253, 243, 224)",
+    color: "rgb(168, 106, 18)",
+  });
+  const pendingCard = page.getByTestId("job-list").locator("[data-status='pending_analysis']").first();
+  expect(await pillColors(pendingCard)).toEqual({
+    background: "rgb(253, 243, 224)",
+    color: "rgb(168, 106, 18)",
+  });
+  const salaryTag = page.getByTestId("job-list").locator(".tag.salary").first();
+  expect(await pillColors(salaryTag)).toEqual({
+    background: "rgb(232, 237, 253)",
+    color: "rgb(49, 87, 213)",
+  });
+  const selectedBar = await page.locator(".job-card.sel").evaluate((node) => getComputedStyle(node).borderLeftColor);
+  expect(selectedBar).toBe("rgb(49, 87, 213)");
+
+  await createJob("色板已分析");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("jd-analysis")).toBeVisible();
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "analyzed");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(230, 240, 250)",
+    color: "rgb(23, 90, 158)",
+  });
+
+  await createJob("色板过期");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("jd-analysis")).toBeVisible();
+  await page.getByTestId("open-jd-edit").click();
+  await page.getByTestId("job-detail-jd").fill("负责 Vue3 页面开发，了解 SSE，并支持移动端。");
+  await page.getByTestId("confirm-jd-update").click();
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "analysis_stale");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(253, 232, 232)",
+    color: "rgb(179, 38, 30)",
+  });
+
+  await createJob("色板审核中");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("start-tailor")).toBeVisible();
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("review-panel")).toBeVisible();
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "reviewing");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(232, 237, 253)",
+    color: "rgb(49, 87, 213)",
+  });
+
+  await createJob("色板待导出");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("start-tailor")).toBeVisible();
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("review-panel")).toBeVisible();
+  const acceptIds = await page.locator("[data-testid^='accept-']").evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("data-testid")).filter((id): id is string => Boolean(id)),
+  );
+  expect(acceptIds.length).toBeGreaterThan(0);
+  for (const id of acceptIds) {
+    await page.getByTestId(id).click();
+  }
+  await expect(page.getByTestId("pending-count")).toContainText("待处理 0/");
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "ready_to_export");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(230, 240, 250)",
+    color: "rgb(23, 90, 158)",
+  });
+
+  await createJob("色板已导出");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("start-tailor")).toBeVisible();
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("export-job")).toBeVisible();
+  await page.getByTestId("export-job").click();
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "exported");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(232, 237, 253)",
+    color: "rgb(49, 87, 213)",
+  });
+
+  await createJob("色板已投递");
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("start-tailor")).toBeVisible();
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("export-job")).toBeVisible();
+  await page.getByTestId("export-job").click();
+  await expect(page.getByTestId("record-application")).toBeVisible();
+  await page.getByTestId("record-application").click();
+  await page.getByTestId("confirm-application").click();
+  await expect(page.getByTestId("applied-date")).toBeVisible();
+  await expect(page.getByTestId("job-status")).toHaveAttribute("data-status", "applied");
+  expect(await pillColors(page.getByTestId("job-status"))).toEqual({
+    background: "rgb(229, 244, 236)",
+    color: "rgb(29, 138, 95)",
+  });
+
+  const list = page.getByTestId("job-list");
+  const expectedCards: Array<{ company: string; status: string; background: string; color: string }> = [
+    { company: "色板待分析", status: "pending_analysis", background: "rgb(253, 243, 224)", color: "rgb(168, 106, 18)" },
+    { company: "色板已分析", status: "analyzed", background: "rgb(230, 240, 250)", color: "rgb(23, 90, 158)" },
+    { company: "色板过期", status: "analysis_stale", background: "rgb(253, 232, 232)", color: "rgb(179, 38, 30)" },
+    { company: "色板审核中", status: "reviewing", background: "rgb(232, 237, 253)", color: "rgb(49, 87, 213)" },
+    { company: "色板待导出", status: "ready_to_export", background: "rgb(230, 240, 250)", color: "rgb(23, 90, 158)" },
+    { company: "色板已导出", status: "exported", background: "rgb(232, 237, 253)", color: "rgb(49, 87, 213)" },
+    { company: "色板已投递", status: "applied", background: "rgb(229, 244, 236)", color: "rgb(29, 138, 95)" },
+  ];
+  for (const item of expectedCards) {
+    const pill = list.locator("button").filter({ hasText: item.company }).locator(".status-pill");
+    await expect(pill).toHaveAttribute("data-status", item.status);
+    expect(await pillColors(pill)).toEqual({ background: item.background, color: item.color });
+  }
+
+  const flow = page.getByTestId("job-flow");
+  await expect(flow.locator(".bar")).toHaveCount(4);
+  await expect(flow.locator(".bar").first()).toBeVisible();
+  await expect(flow.locator("svg.flow-check")).toHaveCount(5);
+  await expect(flow).not.toContainText("✓");
+  const checkBox = await flow.locator(".st.done i").first().boundingBox();
+  const svgBox = await flow.locator("svg.flow-check").first().boundingBox();
+  expect(checkBox).toBeTruthy();
+  expect(svgBox).toBeTruthy();
+  const checkCenterX = (checkBox?.x ?? 0) + (checkBox?.width ?? 0) / 2;
+  const checkCenterY = (checkBox?.y ?? 0) + (checkBox?.height ?? 0) / 2;
+  const svgCenterX = (svgBox?.x ?? 0) + (svgBox?.width ?? 0) / 2;
+  const svgCenterY = (svgBox?.y ?? 0) + (svgBox?.height ?? 0) / 2;
+  expect(Math.abs(checkCenterX - svgCenterX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(checkCenterY - svgCenterY)).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByTestId("job-flow").getByText("已投递")).toBeVisible();
+  await expect(flow.locator(".bar").first()).toBeHidden();
+  const appliedStep = page.getByTestId("job-flow").getByText("已投递");
+  const stepBox = await appliedStep.boundingBox();
+  expect((stepBox?.x ?? 9999) + (stepBox?.width ?? 0)).toBeLessThanOrEqual(375);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("opening a new job detail does not request missing draft or application", async ({ page }) => {
   const missing: string[] = [];
   page.on("response", (response) => {
