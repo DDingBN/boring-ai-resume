@@ -147,7 +147,7 @@
 | Chrome / BOSS 直聘 | 现场点击已打开岗位，校对、保存、重开，不自动投递 | 未验证 |
 | Notion | 经授权的测试页面核对字段与重试，保留手写内容 | 未验证 |
 | 浏览器打印 | 查看实际中文 PDF，检查长段落、分页及无审核标记 | 未验证 |
-| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | 工作流已添加，远端结果待 PR 运行 |
+| 远程 CI | 已使用 GitHub 且获推送授权时记录运行结果 | 首次运行在 checkout 失败：仓库是 SHA-256，`actions/checkout@v4` 无法拉取 64 位提交。已改为 v7，待重跑 |
 
 ### 工作记录模板
 
@@ -159,4 +159,4 @@
 | T002 / 2026-12-31 | 骨架阶段 `GET /api/profile` 返回 404，而不是空资料 | 新增共享 Zod schema 与 `0001_init.sql`。非法资料 400，旧 revision 409，重复迁移后保留已插入岗位。测试使用独立 D1 | 不适用 | 初审 P1：资料更新未按 revision 条件写入。已改为 `WHERE id AND revision`，并补并发回归。复查待做 | 审查复查完成前保持待验证 |
 | T003 / 2026-12-31 | 骨架阶段未登录 `/api/profile` 返回 404 而非 401 | 实现 Access JWT 与显式本地替身。独立测试覆盖缺身份、过期、错受众、非本人、缺配置、跨站写入和密钥扫描。`pnpm test` 通过 | Test Engineer 编写 `independent-auth.test.ts`、`independent-secrets.test.ts`。因实现已先落地，独立套件作为特征测试复跑通过，未再制造失败 | 初审认为本地 A11 成立，无 P0。生产 Access 与预览入口未验证 | 生产 Cloudflare Access 未联调 |
 | T004 / 2026-12-31 | 骨架阶段 `POST /api/jobs` 返回 404 | 相同 BOSS 职位 ID 复用旧记录；无可靠链接不按公司合并；保存后模型计数为 0。E2E 重复保存后刷新仍一条。岗位 PATCH 在 0 行更新时返回 409 | 不适用 | 不适用 | 分析接口尚未实现 |
-| T005 / 2026-12-31 | 根目录原先没有标准脚本 | 增加 `pnpm dev/typecheck/test/build/test:e2e` 与 GitHub Actions。本地四项命令通过 | 不适用 | 不适用 | 远端 CI 待 PR 跑完 |
+| T005 / 2026-12-31 | 根目录原先没有标准脚本 | 增加 `pnpm dev/typecheck/test/build/test:e2e` 与 GitHub Actions。本地四项命令通过 | 不适用 | 不适用 | 远端首次 CI 因 SHA-256 checkout 失败，已升级 checkout 后重跑 |
