@@ -80,3 +80,16 @@ export {
   type Suggestion,
 } from "./review";
 export { applyDecisions } from "./apply-decisions";
+export {
+  draftRecordSchema,
+  jobTailorSchema,
+  suggestionCheckResultSchema,
+  suggestionCheckSchema,
+  tailorSourceSchema,
+  type DraftRecord,
+  type JobTailor,
+  type SuggestionCheck,
+  type SuggestionCheckResult,
+  type TailorSource,
+} from "./tailor";
+export { validateTailorSuggestions } from "./validate-suggestions";

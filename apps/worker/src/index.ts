@@ -5,6 +5,7 @@ import { jsonData, jsonError, type AppContext } from "./http";
 import { isAllowedOrigin } from "./origin";
 import { createDeepSeekClient } from "./deepseek/client";
 import { getProfile, saveProfile } from "./services/profile";
+import { tailorJob } from "./services/drafts";
 import { analyzeJob, getJob, listJobs, patchJob, saveJob } from "./services/jobs";
 import { createProject, deleteProject, getProject, listProjects, patchProject } from "./services/projects";
 import {
@@ -134,6 +135,14 @@ app.post("/api/jobs/:id/analyze", async (c) => {
     return jsonError(c, result.status, result.code, result.message);
   }
   return jsonData(c, result.analysis);
+});
+
+app.post("/api/jobs/:id/tailor", async (c) => {
+  const result = await tailorJob(c.env.DB, modelClient(c.env), c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.draft);
 });
 
 app.get("/api/projects", async (c) => jsonData(c, await listProjects(c.env.DB)));
