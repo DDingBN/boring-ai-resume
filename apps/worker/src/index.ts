@@ -5,7 +5,9 @@ import { jsonData, jsonError, type AppContext } from "./http";
 import { isAllowedOrigin } from "./origin";
 import { createDeepSeekClient } from "./deepseek/client";
 import { getProfile, saveProfile } from "./services/profile";
-import { tailorJob } from "./services/drafts";
+import { getApplication, getApplicationByJob, saveApplication } from "./services/applications";
+import { getDraft, patchDraft, tailorJob } from "./services/drafts";
+import { createVersion, getVersion, listVersions } from "./services/versions";
 import { analyzeJob, getJob, listJobs, patchJob, saveJob } from "./services/jobs";
 import { createProject, deleteProject, getProject, listProjects, patchProject } from "./services/projects";
 import {
@@ -143,6 +145,73 @@ app.post("/api/jobs/:id/tailor", async (c) => {
     return jsonError(c, result.status, result.code, result.message);
   }
   return jsonData(c, result.draft);
+});
+
+app.get("/api/jobs/:id/draft", async (c) => {
+  const draft = await getDraft(c.env.DB, c.req.param("id"));
+  if (!draft) {
+    return jsonError(c, 404, "not_found", "还没有定制草稿");
+  }
+  return jsonData(c, draft);
+});
+
+app.patch("/api/jobs/:id/draft", async (c) => {
+  const result = await patchDraft(c.env.DB, c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.draft);
+});
+
+app.post("/api/jobs/:id/versions", async (c) => {
+  const result = await createVersion(c.env.DB, c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.version);
+});
+
+app.get("/api/jobs/:id/versions", async (c) => jsonData(c, await listVersions(c.env.DB, c.req.param("id"))));
+
+app.get("/api/versions/:id", async (c) => {
+  const version = await getVersion(c.env.DB, c.req.param("id"));
+  if (!version) {
+    return jsonError(c, 404, "not_found", "简历版本不存在");
+  }
+  return jsonData(c, version);
+});
+
+app.put("/api/jobs/:id/application", async (c) => {
+  const result = await saveApplication(c.env.DB, c.req.param("id"), await c.req.json().catch(() => null));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
+  }
+  return jsonData(c, result.application);
+});
+
+app.get("/api/jobs/:id/application", async (c) => {
+  const application = await getApplicationByJob(c.env.DB, c.req.param("id"));
+  if (!application) {
+    return jsonError(c, 404, "not_found", "还没有投递记录");
+  }
+  return jsonData(c, application);
+});
+
+app.get("/api/applications/:id", async (c) => {
+  const application = await getApplication(c.env.DB, c.req.param("id"));
+  if (!application) {
+    return jsonError(c, 404, "not_found", "投递记录不存在");
+  }
+  return jsonData(c, application);
+});
+
+app.post("/api/applications/:id/sync", async (c) => {
+  const application = await getApplication(c.env.DB, c.req.param("id"));
+  if (!application) {
+    return jsonError(c, 404, "not_found", "投递记录不存在");
+  }
+  // M3 只保证本地记录成功。未配置 Notion 时保持 unconfigured，不假装已同步。
+  return jsonData(c, application);
 });
 
 app.get("/api/projects", async (c) => jsonData(c, await listProjects(c.env.DB)));

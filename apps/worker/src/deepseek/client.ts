@@ -291,6 +291,33 @@ export function createDeepSeekClient(options: DeepSeekClientOptions) {
       const tooLong = rejectIfTooLong(packed);
       if (tooLong) return tooLong;
       if (mode !== "live") {
+        const project = input.resume.projects[0];
+        const bullet = project?.bullets[0];
+        const confirmed = input.projects.find((item) => item.markdown.includes("本人定位长列表瓶颈"));
+        if (confirmed) {
+          return {
+            ok: true,
+            data: {
+              suggestions: [
+                {
+                  id: "mock-rewrite-1",
+                  change: {
+                    op: "rewrite",
+                    targetId: bullet?.id ?? "summary",
+                    after: "定位长列表瓶颈并接入已有虚拟滚动组件",
+                  },
+                  reason: "对照已确认贡献突出本人动作",
+                  evidence: [
+                    {
+                      sourceId: `project:${confirmed.id}`,
+                      quote: "本人定位长列表瓶颈并接入团队封装的虚拟滚动组件",
+                    },
+                  ],
+                },
+              ],
+            },
+          };
+        }
         return { ok: true, data: { suggestions: [] } };
       }
       const chat = await complete(TAILOR_SYSTEM, packed);

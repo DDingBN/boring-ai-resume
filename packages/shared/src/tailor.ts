@@ -31,6 +31,11 @@ export const suggestionCheckResultSchema = z.object({
   dropped: z.array(z.object({ reason: z.string() })),
 });
 
+export const draftPatchSchema = z.object({
+  revision: z.number().int().positive(),
+  decisions: z.record(z.string(), decisionSchema),
+});
+
 export const draftRecordSchema = z.object({
   id: z.string().min(1),
   jobId: z.string().min(1),

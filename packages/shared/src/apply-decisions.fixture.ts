@@ -1,4 +1,5 @@
-import type { Change, Decision, Resume, Suggestion } from "./review";
+import type { Resume } from "./resume";
+import type { Change, Decision, Suggestion } from "./review";
 
 /** 虚构母版：摘要沿用固定样例「参与订单模块开发」，不含真实简历。 */
 export const SUMMARY_TARGET_ID = "summary";
@@ -99,7 +100,7 @@ export function deepFreeze<T>(value: T): T {
 }
 
 export function projectIds(resume: Resume): string[] {
-  return resume.projects.map((project) => project.id);
+  return resume.projects.map((project: Resume["projects"][number]) => project.id);
 }
 
 export function findProject(resume: Resume, id: string) {

@@ -4,7 +4,8 @@ import type { Change, Decision, Suggestion } from "./review";
 const SUMMARY_TARGET_ID = "summary";
 
 function cloneResume(base: Resume): Resume {
-  return structuredClone(base);
+  // 页面里的草稿是 Vue 代理对象，structuredClone 克隆不了，改走 JSON 往返。
+  return JSON.parse(JSON.stringify(base)) as Resume;
 }
 
 function rewriteTargets(resume: Resume): Set<string> {
@@ -91,7 +92,7 @@ export function applyDecisions(
   }
 
   const replacedSlots = new Set(
-    chosen.filter((item) => item.change.op === "replaceProject").map((item) => item.change.targetId),
+    chosen.flatMap((item) => (item.change.op === "replaceProject" ? [item.change.targetId] : [])),
   );
   const replacedBullets = new Set<string>();
   for (const slotId of replacedSlots) {
@@ -109,11 +110,13 @@ export function applyDecisions(
 
   for (const item of chosen) {
     if (item.change.op !== "replaceProject") continue;
-    const index = next.projects.findIndex((project) => project.id === item.change.targetId);
+    const targetId = item.change.targetId;
+    const replacement = item.change.project;
+    const index = next.projects.findIndex((project) => project.id === targetId);
     if (index < 0) continue;
     next.projects[index] = {
-      ...structuredClone(item.change.project),
-      id: item.change.targetId,
+      ...(JSON.parse(JSON.stringify(replacement)) as typeof replacement),
+      id: targetId,
     };
   }
 

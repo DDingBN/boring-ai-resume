@@ -81,6 +81,7 @@ export {
 } from "./review";
 export { applyDecisions } from "./apply-decisions";
 export {
+  draftPatchSchema,
   draftRecordSchema,
   jobTailorSchema,
   suggestionCheckResultSchema,
