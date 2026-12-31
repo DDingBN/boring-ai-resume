@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M3 开发完成，等待只读审查、Grok Bot 验收与远程 CI |
 | 当前任务 | T011–T016 已实现并完成本地验证 |
-| 最近一次验证 | 审查返工后 Node 22 下 `pnpm typecheck`、`pnpm test`（137）、`pnpm build`、`pnpm test:e2e`（17）通过。首轮远程 CI 在 `42ad0e9` 通过 |
+| 最近一次验证 | 二次返工后 Node 22 下 `pnpm typecheck`、`pnpm test`（138）、`pnpm build`、`pnpm test:e2e`（17）通过。远程 CI 待 `a117748` 重跑 |
 | 下一个能体验的结果 | 粘贴 JD → 分析 → 选母版 → 审核并导出 V1/V2 → 记录 V1 → 删除母版后仍能重印 V1 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`。Notion 同步留到 T019。真实模型与打印 PDF 仍未联调 |
 
@@ -172,7 +172,7 @@
 | T010b / 2026-12-31 | 页面仍依赖 Element Plus | 去掉 Element Plus，改用 Reka UI + TailwindCSS。本地 `pnpm test` 88、`pnpm test:e2e` 12 通过。Toast 改到右下角，避免挡住导航 | 不适用 | 不适用 | 远程 CI 在 `0435caa` 通过。里程碑验收仍待 Grok Bot |
 | T011 / 2026-12-31 | `POST /api/jobs/:id/analyze` 返回 404 | 分析只发送 JD。首次调用 1 次，同版复用 0 次新增。更新 JD 后旧摘要标记过期。晚到的旧分析结果不能覆盖新摘要。`analyze.test.ts` 3 项通过 | 不适用 | 不适用 | 定制入口留到 T012 |
 | T013 / 2026-12-31 | 独立测试 12 项均因 `applyDecisions 尚未实现` 失败 | 待处理/拒绝保留原文，采纳与手改生效，撤销可逆。先替换再排序。整项替换覆盖内部行改写。冻结输入可运行。`apply-decisions.test.ts` 12 项通过 | Test Engineer 编写并复核：测试文件与原稿一致，复跑 12 项通过 | 未验证 | 页面侧需用 JSON 克隆，避免 Vue 代理无法 `structuredClone` |
-| T012 / 2026-12-31 | 校验器抛「尚未实现」；未分析时 tailor 返回 404 | 显式定制才调用模型。无摘要或摘要过期返回 409。停用项目和联系方式不进请求。E01–E06 拒绝无依据改写。合法空列表与全部无效应答分开 | Test Engineer 编写并复核：三份测试与原稿哈希一致，`validate-suggestions.test.ts` 12 项、`independent-tailor.test.ts` 8 项通过 | 初审 6 个 P1。已补工作经历入模、无关摘录拒绝、替换不得改任职时间。待原审查角色复查 | 真实 DeepSeek 抽查未做 |
+| T012 / 2026-12-31 | 校验器抛「尚未实现」；未分析时 tailor 返回 404 | 显式定制才调用模型。无摘要或摘要过期返回 409。停用项目和联系方式不进请求。E01–E06 拒绝无依据改写。合法空列表与全部无效应答分开 | Test Engineer 编写并复核：三份测试与原稿哈希一致，`validate-suggestions.test.ts` 12 项、`independent-tailor.test.ts` 8 项通过 | 初审 6 个 P1。复查关闭其中 5 项。又修「只引用原句却改成无关内容」仍可通过的问题。待原审查角色再复查 | 真实 DeepSeek 抽查未做 |
 | T014 / 2026-12-31 | 岗位详情只能改 JD，没有审核区 | 审核页展示前后文、理由和来源。决定写入草稿，旧 revision 返回「草稿已被更新」。重新定制失败保留旧稿 | 不适用 | 未验证 | 刷新恢复依赖 GET draft |
 | T015 / 2026-12-31 | 导出接口不存在 | 服务端按草稿重算快照。未采纳也可导出。导出不写 applications。重印历史版本不新增版本号 | 主 Agent 自测，独立复核未执行 | 未验证 | 真实系统打印对话框未人工验收 |
 | T016 / 2026-12-31 | 投递接口不存在 | 可绑定 V1 而非最新 V2。跨岗位版本 409。默认北京时间日期。删母版后仍可读 V1。未配置 Notion 记为 unconfigured | 主 Agent 自测，独立复核未执行 | 未验证 | Notion 同步留到 T019 |
