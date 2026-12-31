@@ -58,7 +58,7 @@ export async function createProject(db: D1Database, input: unknown): Promise<
   const timestamp = nowIso();
   const id = crypto.randomUUID();
   const orm = drizzle(db);
-  // 上传只保存原文。默认停用，等本人确认贡献后才能用于生成。
+  // 上传只保存原文。默认停用，用户在工作台点启用后才会进入生成。
   await orm.insert(projects).values({
     id,
     name: parsed.data.name,
@@ -91,9 +91,7 @@ export async function patchProject(db: D1Database, id: string, input: unknown): 
       message: formatValidationMessage(parsed.error, "项目更新内容不正确"),
     };
   }
-  if (parsed.data.enabled === true && parsed.data.confirmContribution !== true) {
-    return { ok: false, status: 400, code: "confirm_required", message: "启用前请确认已核对本人贡献" };
-  }
+  // 旧字段 confirmContribution 可以继续传来，这里直接忽略，只按 enabled 切换。
   const orm = drizzle(db);
   const existing = await orm.select().from(projects).where(eq(projects.id, id)).get();
   if (!existing) {

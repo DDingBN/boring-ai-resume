@@ -20,10 +20,9 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   });
   await page.getByTestId("save-project").click();
   const projectCard = page.locator("article").filter({ hasText: "M3 订单列表" });
-  await expect(projectCard.getByText("未启用 ·")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
-  await projectCard.getByRole("button", { name: "确认贡献并启用" }).click();
-  await expect(projectCard.getByText("已启用 ·")).toBeVisible();
+  await expect(projectCard.getByText("已停用")).toBeVisible();
+  await projectCard.getByRole("button", { name: "启用" }).click();
+  await expect(projectCard.getByText("已启用")).toBeVisible();
 
   await page.getByRole("link", { name: "我的简历" }).click();
   await page.getByTestId("open-import").click();
@@ -46,6 +45,7 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   await page.getByTestId("analyze-jd").click();
   await expect(page.getByTestId("jd-analysis")).toBeVisible();
   await expect(page.getByTestId("start-tailor")).toBeVisible();
+  await page.getByTestId("resume-select").selectOption({ label: "M3 母版" });
   const tailorBox = await page.getByTestId("start-tailor").boundingBox();
   expect(tailorBox?.width ?? 0).toBeLessThan(240);
   await page.getByTestId("start-tailor").click();
@@ -74,8 +74,10 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   await expect(page.getByTestId("applied-date")).toBeVisible();
 
   await page.getByRole("link", { name: "我的简历" }).click();
+  const resumeCard = page.locator("article").filter({ hasText: "M3 母版" });
+  await resumeCard.getByRole("button", { name: "更多" }).click();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator("article").filter({ hasText: "M3 母版" }).getByRole("button", { name: "删除" }).click();
+  await page.getByRole("menuitem", { name: "删除" }).click();
 
   await page.getByRole("link", { name: "岗位库" }).click();
   await page.getByText("M3 示例科技").first().click();
@@ -95,6 +97,115 @@ test("job detail stays usable at 375px", async ({ page }) => {
   const box = await page.getByTestId("analyze-jd").boundingBox();
   expect(box).toBeTruthy();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("375px job detail shows title and status on the first screen while onboarding is still visible", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("首屏科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await page.getByRole("link", { name: "岗位库" }).click();
+  await expect(page.getByTestId("job-list")).toBeVisible();
+  await page.getByTestId("job-list").getByText("首屏科技").click();
+  await expect(page.getByTestId("back-to-list")).toBeVisible();
+  await expect(page.getByTestId("onboarding-card")).toBeHidden();
+  await expect(page.getByTestId("job-status-filters")).toBeHidden();
+  const title = page.getByRole("heading", { name: "首屏科技 · 前端" });
+  const status = page.getByTestId("job-status");
+  await expect(title).toBeVisible();
+  await expect(status).toBeVisible();
+  const titleBox = await title.boundingBox();
+  const statusBox = await status.boundingBox();
+  expect(titleBox).toBeTruthy();
+  expect(statusBox).toBeTruthy();
+  expect((titleBox?.y ?? 9999) + (titleBox?.height ?? 0)).toBeLessThanOrEqual(812);
+  expect((statusBox?.y ?? 9999) + (statusBox?.height ?? 0)).toBeLessThanOrEqual(812);
+  await expect(page.getByTestId("job-flow")).toBeVisible();
+});
+
+test("375px analyzed job detail keeps the fifth step visible and does not overflow horizontally", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("窄屏分析科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
+  await page.getByTestId("job-url").fill("https://example.com/jobs/very-long-source-link-for-mobile-overflow-check");
+  await page.getByTestId("save-job").click();
+  await page.getByTestId("analyze-jd").click();
+  await expect(page.getByTestId("jd-analysis")).toBeVisible();
+  await expect(page.getByTestId("open-jd-edit")).toBeVisible();
+  const appliedStep = page.getByTestId("job-flow").getByText("已投递");
+  await expect(appliedStep).toBeVisible();
+  const stepBox = await appliedStep.boundingBox();
+  expect(stepBox).toBeTruthy();
+  expect(stepBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect((stepBox?.x ?? 9999) + (stepBox?.width ?? 0)).toBeLessThanOrEqual(375);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByTestId("open-jd-edit").click();
+  await page.getByTestId("job-detail-jd").fill("负责 Vue3 页面开发，了解 SSE，并支持移动端。");
+  await page.getByTestId("confirm-jd-update").click();
+  await expect(page.getByTestId("analysis-stale")).toBeVisible();
+  const staleOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(staleOverflow).toBeLessThanOrEqual(0);
+});
+
+test("desktop master-detail, status filters and no console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login(page);
+  errors.length = 0;
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("筛选科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("jobs-master-detail")).toBeVisible();
+  await expect(page.getByTestId("job-list")).toBeVisible();
+  await expect(page.getByTestId("job-detail")).toBeVisible();
+  await expect(page.getByTestId("filter-all")).toBeVisible();
+  await expect(page.getByTestId("filter-pending_analysis")).toBeVisible();
+  await page.getByTestId("filter-pending_analysis").click();
+  await expect(page.getByTestId("job-list")).toContainText("筛选科技");
+  expect(errors.filter((item) => !item.includes("favicon"))).toEqual([]);
+});
+
+test("375px can read status, versions and record an application", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await page.getByTestId("open-import").click();
+  await page.getByTestId("resume-paste").fill("林示例\n参与订单模块开发");
+  await page.getByTestId("parse-resume").click();
+  await page.getByTestId("save-resume").click();
+  await expect(page.getByText("母版已保存")).toBeVisible();
+
+  await page.getByRole("link", { name: "岗位库" }).click();
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("手机科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
+  await page.getByTestId("save-job").click();
+  await expect(page.getByTestId("job-status")).toBeVisible();
+  await page.getByTestId("analyze-jd").click();
+  await page.getByTestId("start-tailor").click();
+  await expect(page.getByTestId("review-panel")).toBeVisible();
+  await page.getByTestId("export-job").click();
+  await expect(page.getByTestId("version-list")).toContainText("V1");
+  await page.getByTestId("record-application").click();
+  await expect(page.getByTestId("confirm-application")).toBeVisible();
+  await page.getByTestId("confirm-application").click();
+  await expect(page.getByTestId("applied-date")).toBeVisible();
+  await expect(page.getByTestId("job-status")).toContainText("已投递");
 });
 
 test("opening a new job detail does not request missing draft or application", async ({ page }) => {

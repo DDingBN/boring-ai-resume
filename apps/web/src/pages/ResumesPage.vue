@@ -1,34 +1,65 @@
 <template>
   <section class="grid gap-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">我的简历</h1>
+      <div>
+        <h1 class="text-[27px] font-semibold">我的简历</h1>
+        <p class="mt-1 text-sm text-[var(--muted)]">母版是定制的起点。审核建议只改岗位草稿，不动母版。</p>
+      </div>
       <div class="flex flex-wrap gap-2">
         <Button variant="outline" data-testid="open-import" @click="openImport">导入旧简历</Button>
         <Button data-testid="open-generate" @click="openGenerate">从资料生成</Button>
       </div>
     </div>
-    <p class="text-sm text-neutral-500">没有项目 MD 也可以导入。解析结果会先进入预览，确认后才保存。</p>
+    <OnboardingCard v-if="showOnboarding" :has-master="resumes.length > 0" :has-fresh-job="hasFreshJob" />
     <Alert v-if="error" variant="error">{{ error }}</Alert>
     <div
       v-if="!loading && resumes.length === 0"
       data-testid="resume-empty"
-      class="rounded-lg border border-dashed border-neutral-200 bg-white px-4 py-10 text-center text-sm text-neutral-500"
+      class="rounded-2xl border border-dashed border-[var(--line)] bg-white px-4 py-10 text-center text-sm text-[var(--muted)]"
     >
       还没有母版简历
     </div>
-    <article v-for="item in resumes" :key="item.id" class="grid gap-3 rounded-xl border border-neutral-200 bg-white p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <strong>{{ item.name }}</strong>
-        <span class="text-sm text-neutral-500">{{ item.isDefault ? "默认 · " : "" }}{{ formatLocalTime(item.updatedAt) }}</span>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button @click="$router.push(`/resumes/${item.id}`)">编辑预览</Button>
-        <Button variant="outline" @click="copyResume(item)">复制</Button>
-        <Button variant="outline" @click="renameResume(item)">改名</Button>
-        <Button v-if="!item.isDefault" variant="outline" @click="setDefault(item)">设为默认</Button>
-        <Button variant="ghost" class="text-red-700" @click="removeResume(item)">删除</Button>
-      </div>
-    </article>
+    <div class="resume-grid">
+      <article v-for="item in resumes" :key="item.id" class="card grid gap-3 p-4">
+        <button class="text-left" type="button" :data-testid="`preview-resume-${item.id}`" @click="previewResume(item)">
+          <ResumeThumb :resume="item.body" />
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <strong>{{ item.name }}</strong>
+          <span v-if="item.isDefault" class="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] text-white">默认母版</span>
+        </div>
+        <p class="text-sm leading-6 text-[var(--muted)]">
+          {{ item.body.targetRole || "未填求职方向" }} · 目标 {{ item.body.pageTarget }} 页
+          <br />
+          项目：{{ projectTitles(item) }}
+          <br />
+          更新于 {{ formatLocalTime(item.updatedAt) }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <Button size="sm" @click="$router.push(`/resumes/${item.id}`)">编辑</Button>
+          <DropdownMenu>
+            <template #trigger>
+              <Button size="sm" variant="outline" :data-testid="`resume-more-${item.id}`">更多</Button>
+            </template>
+            <DropdownMenuItem @select="previewResume(item)">预览</DropdownMenuItem>
+            <DropdownMenuItem @select="copyResume(item)">复制</DropdownMenuItem>
+            <DropdownMenuItem v-if="!item.isDefault" @select="setDefault(item)">设为默认</DropdownMenuItem>
+            <DropdownMenuItem @select="renameResume(item)">改名</DropdownMenuItem>
+            <DropdownMenuItem danger @select="removeResume(item)">删除</DropdownMenuItem>
+          </DropdownMenu>
+        </div>
+      </article>
+      <button class="new-card" type="button" @click="openImport">
+        <span>
+          <b>导入或生成新母版</b>
+          旧简历导入，或从个人资料与项目档案生成
+        </span>
+      </button>
+    </div>
+
+    <Dialog v-model:open="showPreview" :title="previewTarget?.name || '预览母版'" :fullscreen="isNarrow">
+      <A4Preview v-if="previewTarget" :resume="previewTarget.body" />
+    </Dialog>
 
     <Dialog v-model:open="showImport" title="导入旧简历" :fullscreen="isNarrow">
       <p class="text-sm text-neutral-600">支持文本 PDF、DOCX、Markdown、粘贴和本应用 JSON。原始文件只在浏览器解析。</p>
@@ -111,7 +142,9 @@ import { useRouter } from "vue-router";
 import {
   isAppResumeJson,
   mergeResumeBasics,
+  shouldShowOnboarding,
   splitResumeContacts,
+  type Job,
   type Project,
   type ResumeDraft,
   type ResumeRecord,
@@ -119,28 +152,38 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import A4Preview from "../components/A4Preview.vue";
+import OnboardingCard from "../components/OnboardingCard.vue";
+import ResumeThumb from "../components/ResumeThumb.vue";
 import { api } from "../api";
 import { extractResumeFile } from "../import-file";
 import { formatLocalTime } from "../time";
 import { notify } from "../toast";
+import { refreshWorkspace } from "../workspace";
 
 const router = useRouter();
 const resumes = ref<ResumeRecord[]>([]);
 const projects = ref<Project[]>([]);
+const jobs = ref<Job[]>([]);
 const loading = ref(false);
 const working = ref(false);
 const error = ref("");
 const showImport = ref(false);
 const showGenerate = ref(false);
+const showPreview = ref(false);
+const previewTarget = ref<ResumeRecord | null>(null);
 const importText = ref("");
 const importHint = ref("");
 const generateHint = ref("");
 const viewportWidth = ref(typeof window === "undefined" ? 1024 : window.innerWidth);
-const isNarrow = computed(() => viewportWidth.value <= 480);
+const isNarrow = computed(() => viewportWidth.value <= 760);
 const enabledProjects = computed(() => projects.value.filter((item) => item.enabled));
+const hasFreshJob = computed(() => jobs.value.some((job) => Boolean(job.analysis) && !job.analysisStale));
+const showOnboarding = computed(() => shouldShowOnboarding(resumes.value.length, jobs.value));
 const contacts = reactive({ name: "", phone: "", email: "", city: "" });
 const generateForm = reactive({
   targetRole: "",
@@ -154,11 +197,18 @@ function onResize() {
   viewportWidth.value = window.innerWidth;
 }
 
+function projectTitles(item: ResumeRecord) {
+  const titles = item.body.projects.map((project) => project.title).filter(Boolean);
+  return titles.length ? titles.join("、") : "正文暂无项目段落";
+}
+
 async function load() {
   loading.value = true;
   try {
     resumes.value = await api<ResumeRecord[]>("/api/resumes");
     projects.value = await api<Project[]>("/api/projects");
+    jobs.value = await api<Job[]>("/api/jobs");
+    await refreshWorkspace();
   } catch (err) {
     error.value = err instanceof Error ? err.message : "无法读取母版";
   } finally {
@@ -174,6 +224,11 @@ function openImport() {
 function openGenerate() {
   generateHint.value = "";
   showGenerate.value = true;
+}
+
+function previewResume(item: ResumeRecord) {
+  previewTarget.value = item;
+  showPreview.value = true;
 }
 
 async function onFile(event: Event) {
@@ -311,3 +366,28 @@ onMounted(() => {
 });
 onUnmounted(() => window.removeEventListener("resize", onResize));
 </script>
+
+<style scoped>
+.resume-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 280px));
+  gap: 16px;
+}
+.new-card {
+  display: grid;
+  min-height: 280px;
+  place-items: center;
+  border: 1.5px dashed #c4ced7;
+  border-radius: 16px;
+  background: transparent;
+  padding: 34px 20px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.8;
+}
+.new-card b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+</style>

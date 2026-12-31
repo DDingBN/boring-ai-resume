@@ -43,29 +43,31 @@ describe("T006 project markdown", () => {
     expect(listBody.data).toHaveLength(1);
   });
 
-  it("rejects enabling a project until the owner confirms contribution", async () => {
+  it("enables a project with enabled and revision, and ignores the old confirmContribution field", async () => {
     const created = await authed("/api/projects", {
       method: "POST",
       body: JSON.stringify({ name: "订单列表", markdown }),
     });
     const project = (await created.json()).data;
-    const denied = await authed(`/api/projects/${project.id}`, {
+    const enabled = await authed(`/api/projects/${project.id}`, {
       method: "PATCH",
       body: JSON.stringify({ enabled: true, revision: project.revision }),
     });
-    expect(denied.status).toBe(400);
+    expect(enabled.status).toBe(200);
+    const enabledBody = (await enabled.json()).data;
+    expect(enabledBody.enabled).toBe(true);
+    expect(getModelCallCount()).toBe(0);
 
-    const enabled = await authed(`/api/projects/${project.id}`, {
+    const disabled = await authed(`/api/projects/${project.id}`, {
       method: "PATCH",
       body: JSON.stringify({
-        enabled: true,
+        enabled: false,
         confirmContribution: true,
-        revision: project.revision,
+        revision: enabledBody.revision,
       }),
     });
-    expect(enabled.status).toBe(200);
-    expect((await enabled.json()).data.enabled).toBe(true);
-    expect(getModelCallCount()).toBe(0);
+    expect(disabled.status).toBe(200);
+    expect((await disabled.json()).data.enabled).toBe(false);
   });
 
   it("returns 409 when replacing markdown with a stale revision", async () => {

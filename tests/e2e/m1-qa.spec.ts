@@ -56,7 +56,9 @@ test("search miss uses a different empty message from an empty library", async (
   await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
   await page.getByTestId("save-job").click();
   await expect(page.getByRole("heading", { name: "示例科技 · Vue 前端" })).toBeVisible();
+  await page.getByTestId("open-jd-edit").click();
   await expect(page.getByTestId("confirm-jd-update")).toBeDisabled();
+  await page.getByRole("button", { name: "取消" }).click();
 
   await page.getByRole("link", { name: "岗位库" }).click();
   await page.getByTestId("job-search").fill("不存在的公司XYZ");
@@ -80,8 +82,12 @@ test("mobile job dialog and list stay usable at 375px", async ({ page }) => {
   await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
   await page.getByTestId("save-job").click();
   await page.getByRole("link", { name: "岗位库" }).click();
-  await expect(page.getByTestId("job-mobile-list")).toBeVisible();
-  await expect(page.getByTestId("job-mobile-list")).toContainText("示例科技");
+  await expect(page.getByTestId("job-list")).toBeVisible();
+  await expect(page.getByTestId("job-list")).toContainText("示例科技");
+  await page.getByTestId("job-list").getByText("示例科技").first().click();
+  await expect(page.getByTestId("back-to-list")).toBeVisible();
+  await page.getByTestId("back-to-list").click();
+  await expect(page.getByTestId("job-list")).toBeVisible();
 });
 
 test("logout returns to the login page", async ({ page }) => {

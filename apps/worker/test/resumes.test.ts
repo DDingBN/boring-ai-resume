@@ -90,7 +90,6 @@ describe("T009 master resumes", () => {
       method: "PATCH",
       body: JSON.stringify({
         enabled: true,
-        confirmContribution: true,
         revision: enabledProject.revision,
       }),
     });
@@ -115,7 +114,6 @@ describe("T009 master resumes", () => {
       method: "PATCH",
       body: JSON.stringify({
         enabled: true,
-        confirmContribution: true,
         revision: excludedProject.revision,
       }),
     });
@@ -136,6 +134,26 @@ describe("T009 master resumes", () => {
     expect(JSON.stringify(getLastModelPayload())).not.toContain("UNIQUE_DISABLED_TOKEN");
     expect(JSON.stringify(getLastModelPayload())).not.toContain("UNIQUE_EXCLUDED_TOKEN");
     expect(JSON.stringify(getLastModelPayload())).toContain("虚拟滚动组件");
+  });
+
+  it("marks the first master as default when the library has no default yet", async () => {
+    const created = await authed("/api/resumes", {
+      method: "POST",
+      body: JSON.stringify({ name: "首份母版", body }),
+    });
+    expect(created.status).toBe(200);
+    const resume = (await created.json()).data;
+    expect(resume.isDefault).toBe(true);
+
+    const listed = (await (await authed("/api/resumes")).json()).data as Array<{ id: string; isDefault: boolean }>;
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.isDefault).toBe(true);
+
+    const second = await authed("/api/resumes", {
+      method: "POST",
+      body: JSON.stringify({ name: "第二份母版", body }),
+    });
+    expect((await second.json()).data.isDefault).toBe(false);
   });
 
   it("saves only after preview, then supports copy, rename, default and delete", async () => {

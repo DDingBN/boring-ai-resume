@@ -19,7 +19,7 @@ export const projectPatchSchema = z.object({
     .refine((value) => utf8ByteLength(value) <= MAX_PROJECT_MD_BYTES, { message: "项目 Markdown 超过 128 KB" })
     .optional(),
   enabled: z.boolean().optional(),
-  /** 启用前必须由本人确认贡献，避免未核对材料进入生成。 */
+  /** 旧客户端可能仍传这个字段。工作台已改为直接切换启用，服务端忽略即可。 */
   confirmContribution: z.boolean().optional(),
   revision: z.number().int().positive(),
 });
