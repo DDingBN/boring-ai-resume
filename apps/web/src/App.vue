@@ -34,7 +34,8 @@
           <br />
           更新于 {{ formatLocalTime(defaultResume.updatedAt) }}
         </p>
-        <p v-else>尚未导入母版</p>
+        <p v-else-if="workspaceResumes.length === 0">尚未导入母版</p>
+        <p v-else>尚未设置默认母版</p>
       </div>
       <button class="logout" type="button" data-testid="logout" @click="logout">退出登录</button>
     </aside>
@@ -56,9 +57,20 @@ import { refreshWorkspace, workspaceJobs, workspaceResumes } from "./workspace";
 const route = useRoute();
 const router = useRouter();
 const showNav = computed(() => route.path !== "/login");
-const defaultResume = computed(
-  () => workspaceResumes.value.find((item) => item.isDefault) ?? workspaceResumes.value[0] ?? null,
-);
+const defaultResume = computed(() => workspaceResumes.value.find((item) => item.isDefault) ?? null);
+
+async function loadWorkspaceIfReady() {
+  // 登录页和路由还没就绪时不要拉岗位/简历，否则未登录会打出 401。
+  await router.isReady();
+  if (route.path === "/login") return;
+  try {
+    await api("/api/session");
+    await refreshWorkspace();
+  } catch {
+    workspaceJobs.value = [];
+    workspaceResumes.value = [];
+  }
+}
 
 async function logout() {
   try {
@@ -71,15 +83,11 @@ async function logout() {
 watch(
   () => route.fullPath,
   () => {
-    if (showNav.value) {
-      void refreshWorkspace().catch(() => undefined);
-    }
+    void loadWorkspaceIfReady();
   },
 );
 
 onMounted(() => {
-  if (showNav.value) {
-    void refreshWorkspace().catch(() => undefined);
-  }
+  void loadWorkspaceIfReady();
 });
 </script>

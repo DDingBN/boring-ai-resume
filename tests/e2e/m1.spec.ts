@@ -1,5 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+test("unauthenticated login page does not call private list APIs", async ({ page }) => {
+  const unauthorized: string[] = [];
+  const errors: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 401) unauthorized.push(response.url());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "登录工作台" })).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(unauthorized.filter((url) => url.includes("/api/jobs") || url.includes("/api/resumes"))).toEqual([]);
+  expect(errors.filter((item) => !item.includes("favicon"))).toEqual([]);
+});
+
 test("unauthenticated API returns JSON and pages stay private", async ({ request, page }) => {
   const api = await request.get("/api/jobs");
   expect(api.status()).toBe(401);

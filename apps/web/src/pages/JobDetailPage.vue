@@ -128,7 +128,9 @@
         </div>
 
         <aside class="a4-col">
-          <A4Preview v-if="previewResume" :resume="previewResume" />
+          <A4Fit v-if="previewResume">
+            <A4Preview :resume="previewResume" />
+          </A4Fit>
           <p v-else class="text-sm text-[var(--muted)]">开始定制后，这里会显示审核预览。导出第一个版本后才能记录投递。</p>
           <div class="mt-3 grid gap-2 no-print">
             <Button v-if="draft" data-testid="export-job" :loading="exporting" @click="exportJob">
@@ -207,6 +209,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import A4Fit from "../components/A4Fit.vue";
 import A4Preview from "../components/A4Preview.vue";
 import { api } from "../api";
 import { diffParts } from "../diff-parts";

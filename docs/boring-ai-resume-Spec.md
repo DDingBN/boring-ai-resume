@@ -36,7 +36,7 @@ D1 是唯一业务数据源。浏览器可临时保留尚未提交的导入原�
 |---|---|
 | profiles | 单行固定 ID。basics_json、education_json、work_json、revision。工作项有稳定 ID |
 | projects | name、company_id 可空（关联工作项 ID）、markdown、enabled、revision。上传默认停用，用户可直接切换启用，不必再传确认字段 |
-| resumes | name、body_json、is_default、revision。仅一行可为默认。删除前解除默认，已生成的版本保留 |
+| resumes | name、body_json、is_default、revision。仅一行可为默认。空库创建的第一份母版自动设为默认。删除前解除默认，已生成的版本保留 |
 | jobs | company、title、jd_text、source、source_url、dedupe_key、salary、city、jd_revision、analysis_json、analysis_revision、revision |
 | drafts | job_id 唯一、base_resume_id 可空、base_json、jd_revision、suggestions_json、decisions_json、revision。保存当时母版副本和建议，不实时引用母版 |
 | resume_versions | job_id、version_no、body_json、template_version、base_name、jd_revision。每次岗位导出保存不可变快照，唯一键 (job_id, version_no) |

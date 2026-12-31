@@ -71,14 +71,17 @@ export async function createResume(db: D1Database, input: unknown): Promise<
   const timestamp = nowIso();
   const id = crypto.randomUUID();
   const orm = drizzle(db);
-  if (parsed.data.isDefault) {
+  const existingDefault = await orm.select({ id: resumes.id }).from(resumes).where(eq(resumes.isDefault, 1)).get();
+  // 空库第一份母版直接当默认，避免列表没有徽章、侧栏却拿它充数。
+  const makeDefault = parsed.data.isDefault === true || !existingDefault;
+  if (makeDefault) {
     await clearDefault(db);
   }
   await orm.insert(resumes).values({
     id,
     name: parsed.data.name,
     bodyJson: JSON.stringify(parsed.data.body),
-    isDefault: parsed.data.isDefault ? 1 : 0,
+    isDefault: makeDefault ? 1 : 0,
     revision: 1,
     createdAt: timestamp,
     updatedAt: timestamp,

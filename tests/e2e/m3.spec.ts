@@ -45,6 +45,7 @@ test("analyze, tailor, export V1/V2, apply V1 and reprint after deleting master"
   await page.getByTestId("analyze-jd").click();
   await expect(page.getByTestId("jd-analysis")).toBeVisible();
   await expect(page.getByTestId("start-tailor")).toBeVisible();
+  await page.getByTestId("resume-select").selectOption({ label: "M3 母版" });
   const tailorBox = await page.getByTestId("start-tailor").boundingBox();
   expect(tailorBox?.width ?? 0).toBeLessThan(240);
   await page.getByTestId("start-tailor").click();
@@ -96,6 +97,33 @@ test("job detail stays usable at 375px", async ({ page }) => {
   const box = await page.getByTestId("analyze-jd").boundingBox();
   expect(box).toBeTruthy();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("375px job detail shows title and status on the first screen while onboarding is still visible", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.getByTestId("open-create-job").click();
+  await page.getByTestId("job-company").fill("首屏科技");
+  await page.getByTestId("job-title").fill("前端");
+  await page.getByTestId("job-jd").fill("负责 Vue3 页面开发。");
+  await page.getByTestId("save-job").click();
+  await page.getByRole("link", { name: "岗位库" }).click();
+  await expect(page.getByTestId("job-list")).toBeVisible();
+  await page.getByTestId("job-list").getByText("首屏科技").click();
+  await expect(page.getByTestId("back-to-list")).toBeVisible();
+  await expect(page.getByTestId("onboarding-card")).toBeHidden();
+  await expect(page.getByTestId("job-status-filters")).toBeHidden();
+  const title = page.getByRole("heading", { name: "首屏科技 · 前端" });
+  const status = page.getByTestId("job-status");
+  await expect(title).toBeVisible();
+  await expect(status).toBeVisible();
+  const titleBox = await title.boundingBox();
+  const statusBox = await status.boundingBox();
+  expect(titleBox).toBeTruthy();
+  expect(statusBox).toBeTruthy();
+  expect((titleBox?.y ?? 9999) + (titleBox?.height ?? 0)).toBeLessThanOrEqual(812);
+  expect((statusBox?.y ?? 9999) + (statusBox?.height ?? 0)).toBeLessThanOrEqual(812);
+  await expect(page.getByTestId("job-flow")).toBeVisible();
 });
 
 test("desktop master-detail, status filters and no console errors", async ({ page }) => {

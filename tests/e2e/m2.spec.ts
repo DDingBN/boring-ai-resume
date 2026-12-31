@@ -58,6 +58,12 @@ test("paste import works without project markdown and survives refresh", async (
   await page.reload();
   await expect(page.getByTestId("resume-summary")).toHaveValue("参与订单模块开发，负责列表页面");
   await expect(page.getByTestId("a4-preview")).toContainText("张三");
+  const listed = await page.request.get("/api/resumes");
+  const resumes = (await listed.json()).data as Array<{ name: string; isDefault: boolean }>;
+  expect(resumes.find((item) => item.name === "导入的母版")?.isDefault).toBe(true);
+  await page.getByRole("link", { name: "我的简历" }).click();
+  await expect(page.locator("article").filter({ hasText: "导入的母版" }).getByText("默认母版")).toBeVisible();
+  await expect(page.locator(".side-card")).toContainText("导入的母版");
 });
 
 test("profile rejects illegal email, phone and javascript links", async ({ page }) => {

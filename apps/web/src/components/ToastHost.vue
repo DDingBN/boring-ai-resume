@@ -1,5 +1,5 @@
 <template>
-  <div class="toast-host pointer-events-none fixed bottom-3 right-3 z-[60] flex w-[min(220px,calc(100vw-24px))] flex-col gap-2">
+  <div class="toast-host pointer-events-none fixed top-3 right-3 z-[60] flex w-[min(220px,calc(100vw-24px))] flex-col gap-2">
     <div
       v-for="item in toasts"
       :key="item.id"

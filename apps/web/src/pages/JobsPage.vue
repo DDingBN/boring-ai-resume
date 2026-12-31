@@ -7,9 +7,18 @@
       <Button data-testid="open-create-job" @click="openCreate">手动新增</Button>
     </div>
 
-    <OnboardingCard v-if="showOnboarding" :has-master="hasMaster" :has-fresh-job="hasFreshJob" />
+    <OnboardingCard
+      v-if="showOnboarding"
+      :class="{ 'hide-on-mobile-detail': Boolean(selectedId) }"
+      :has-master="hasMaster"
+      :has-fresh-job="hasFreshJob"
+    />
 
-    <div class="flex flex-wrap gap-2" data-testid="job-status-filters">
+    <div
+      class="flex flex-wrap gap-2"
+      :class="{ 'hide-on-mobile-detail': Boolean(selectedId) }"
+      data-testid="job-status-filters"
+    >
       <button
         class="chip"
         :class="filter === 'all' ? 'on' : ''"
@@ -403,6 +412,9 @@ onUnmounted(() => {
     grid-template-columns: 1fr;
   }
   .jobs-layout.detail-open .job-col {
+    display: none;
+  }
+  .hide-on-mobile-detail {
     display: none;
   }
 }
