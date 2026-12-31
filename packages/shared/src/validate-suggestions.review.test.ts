@@ -24,6 +24,22 @@ describe("M3 review regressions for suggestion checks", () => {
     expect(result.suggestions).toEqual([]);
   });
 
+  it("rejects a quote that only repeats the original sentence and does not support the new wording", () => {
+    const result = validateTailorSuggestions(
+      suggestionCheck([
+        rewriteSuggestion({
+          targetId: TARGET_ORDER_BULLET,
+          after: "负责知识库页面开发",
+          reason: "引用改写前原句",
+          sourceId: "resume-master",
+          quote: "参与订单模块开发",
+        }),
+      ]),
+    );
+    expect(result.kind).toBe("all_invalid");
+    expect(result.suggestions).toEqual([]);
+  });
+
   it("rejects replaceProject that rewrites the original employment period", () => {
     const result = validateTailorSuggestions(
       suggestionCheck([

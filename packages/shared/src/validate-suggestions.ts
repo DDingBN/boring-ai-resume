@@ -29,41 +29,23 @@ function inventedMetric(text: string, allowed: string): boolean {
   return found.some((metric) => !allowed.includes(metric));
 }
 
-function contentGrams(text: string): Set<string> {
-  const grams = new Set<string>();
-  const normalized = text.replace(/\s+/g, "");
-  for (let index = 0; index < normalized.length - 1; index += 1) {
-    grams.add(normalized.slice(index, index + 2));
-  }
-  return grams;
-}
-
-function quoteSupportsChange(quote: string, changeTextValue: string, originalText: string): boolean {
-  const quoteGrams = contentGrams(quote);
-  if (quoteGrams.size === 0) return changeTextValue.includes(quote) || originalText.includes(quote);
-  const targetGrams = contentGrams(`${changeTextValue}\n${originalText}`);
-  for (const gram of quoteGrams) {
-    if (targetGrams.has(gram)) return true;
-  }
-  return false;
-}
-
-function originalTargetText(input: SuggestionCheck, change: StoredSuggestion["change"]): string {
-  if (change.op === "rewrite") {
-    if (change.targetId === "summary") return input.resume.summary;
-    const skill = input.resume.skills.find((item) => item.id === change.targetId);
-    if (skill) return skill.text;
-    for (const section of [...input.resume.education, ...input.resume.work, ...input.resume.projects]) {
-      const bullet = section.bullets.find((item) => item.id === change.targetId);
-      if (bullet) return bullet.text;
+function longestSharedSpan(left: string, right: string): number {
+  const source = left.replace(/\s+/g, "");
+  const target = right.replace(/\s+/g, "");
+  let best = 0;
+  for (let start = 0; start < source.length; start += 1) {
+    for (let end = start + best + 1; end <= source.length; end += 1) {
+      if (target.includes(source.slice(start, end))) best = end - start;
+      else break;
     }
   }
-  if (change.op === "replaceProject") {
-    const targetId = change.targetId;
-    const project = input.resume.projects.find((item) => item.id === targetId);
-    return project ? [project.title, project.role, project.period, ...project.bullets.map((item) => item.text)].join("\n") : "";
-  }
-  return input.resume.projects.map((item) => item.title).join("\n");
+  return best;
+}
+
+function quoteSupportsChange(quote: string, changeTextValue: string): boolean {
+  // 摘录必须能支撑改写后的新句子，不能只重复改写前的原句。
+  if (changeTextValue.includes(quote) || quote.includes(changeTextValue)) return true;
+  return longestSharedSpan(quote, changeTextValue) >= 4;
 }
 
 function isPermutation(ids: string[], slotIds: string[]): boolean {
@@ -91,8 +73,7 @@ function rejectReason(raw: unknown, input: SuggestionCheck): string | null {
     if (!source) return "来源不在已确认材料中";
     if (!source.text.includes(item.quote)) return "摘录不是来源原文";
   }
-  const originalText = originalTargetText(input, suggestion.change);
-  if (!suggestion.evidence.some((item) => quoteSupportsChange(item.quote, changeText(suggestion.change), originalText))) {
+  if (!suggestion.evidence.some((item) => quoteSupportsChange(item.quote, changeText(suggestion.change)))) {
     return "摘录与改写内容不相关";
   }
 
