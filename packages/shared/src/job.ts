@@ -1,7 +1,17 @@
 import { z } from "zod";
 import { analysisSchema } from "./resume";
+import { isHttpUrl } from "./validate";
 
 const optionalText = z.string().trim().max(500).optional();
+
+/** 来源链接可空；一旦填写，就必须是 http 或 https 网页地址。 */
+const optionalHttpUrl = z.preprocess((value) => {
+  if (typeof value !== "string") {
+    return value;
+  }
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+}, z.string().max(2000).refine(isHttpUrl, { message: "来源链接必须是 http 或 https 地址" }).optional());
 
 /** 手动粘贴或插件移交时的岗位输入。正文必填，来源链接可空。 */
 export const jobCreateSchema = z.object({
@@ -9,7 +19,7 @@ export const jobCreateSchema = z.object({
   title: z.string().trim().min(1).max(200),
   jdText: z.string().trim().min(1).max(100_000),
   source: optionalText,
-  sourceUrl: z.string().trim().max(2000).optional(),
+  sourceUrl: optionalHttpUrl,
   sourceJobId: z.string().trim().max(200).optional(),
   salary: optionalText,
   city: optionalText,
@@ -20,7 +30,7 @@ export const jobPatchSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   jdText: z.string().trim().min(1).max(100_000).optional(),
   source: optionalText,
-  sourceUrl: z.string().trim().max(2000).optional(),
+  sourceUrl: optionalHttpUrl,
   salary: optionalText,
   city: optionalText,
   revision: z.number().int().positive(),

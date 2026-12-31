@@ -101,4 +101,35 @@ describe("T004 job save and dedupe", () => {
     const detail = await authed(`/api/jobs/${job.id}`);
     expect((await detail.json()).data.title).toBe("Vue 前端工程师");
   });
+
+  it("rejects illegal source URLs with JSON 400 and does not insert a row", async () => {
+    for (const sourceUrl of ["not-a-url", "javascript:alert(1)"]) {
+      const response = await authed("/api/jobs", {
+        method: "POST",
+        body: JSON.stringify({
+          company: "示例科技",
+          title: "Vue 前端",
+          jdText: "负责 Vue3 页面开发，了解 SSE。",
+          sourceUrl,
+        }),
+      });
+      expect(response.status, sourceUrl).toBe(400);
+      const body = await response.json();
+      expect(body.error.code).toBe("invalid_input");
+      expect(body.error.message).toContain("来源链接");
+    }
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM jobs").first<{ n: number }>();
+    expect(count?.n).toBe(0);
+  });
+
+  it("returns a field-specific message when required job fields are blank", async () => {
+    const response = await authed("/api/jobs", {
+      method: "POST",
+      body: JSON.stringify({ company: "  ", title: "", jdText: "   " }),
+    });
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.message).toMatch(/公司|岗位|JD/);
+    expect(body.error.message).not.toBe("岗位信息不完整或格式不正确");
+  });
 });

@@ -60,6 +60,37 @@ describe("input validation", () => {
     expect(result.success).toBe(true);
   });
 
+  it("allows an empty source URL and accepts http(s) links", () => {
+    expect(
+      jobCreateSchema.safeParse({
+        company: "示例科技",
+        title: "Vue 前端",
+        jdText: "负责 Vue3 页面开发，了解 SSE。",
+        sourceUrl: "   ",
+      }).success,
+    ).toBe(true);
+    expect(
+      jobCreateSchema.safeParse({
+        company: "示例科技",
+        title: "Vue 前端",
+        jdText: "负责 Vue3 页面开发，了解 SSE。",
+        sourceUrl: "https://www.zhipin.com/job_detail/demoVue001.html",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects source URLs that are not http or https", () => {
+    for (const sourceUrl of ["not-a-url", "javascript:alert(1)", "ftp://example.test/job"]) {
+      const result = jobCreateSchema.safeParse({
+        company: "示例科技",
+        title: "Vue 前端",
+        jdText: "负责 Vue3 页面开发，了解 SSE。",
+        sourceUrl,
+      });
+      expect(result.success, sourceUrl).toBe(false);
+    }
+  });
+
   it("rejects a profile write without revision", () => {
     const result = profileWriteSchema.safeParse({
       basics: { name: "测试用户" },

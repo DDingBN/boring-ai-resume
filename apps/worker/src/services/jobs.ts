@@ -1,6 +1,7 @@
 import {
   analysisSchema,
   computeDedupeKey,
+  formatValidationMessage,
   jobCreateSchema,
   jobPatchSchema,
   jobSchema,
@@ -40,7 +41,12 @@ export async function saveJob(db: D1Database, input: unknown): Promise<
 > {
   const parsed = jobCreateSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, status: 400, code: "invalid_input", message: "岗位信息不完整或格式不正确" };
+    return {
+      ok: false,
+      status: 400,
+      code: "invalid_input",
+      message: formatValidationMessage(parsed.error, "岗位信息不完整或格式不正确"),
+    };
   }
 
   const dedupeKey = computeDedupeKey(parsed.data);
@@ -131,7 +137,12 @@ export async function patchJob(db: D1Database, id: string, input: unknown): Prom
 > {
   const parsed = jobPatchSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, status: 400, code: "invalid_input", message: "岗位更新内容不正确" };
+    return {
+      ok: false,
+      status: 400,
+      code: "invalid_input",
+      message: formatValidationMessage(parsed.error, "岗位更新内容不正确"),
+    };
   }
   const orm = drizzle(db);
   const existing = await orm.select().from(jobs).where(eq(jobs.id, id)).get();
