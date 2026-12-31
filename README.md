@@ -1,6 +1,6 @@
 # boring-ai-resume
 
-私人求职助手。当前完成里程碑 M1：本地工作台、隔离数据库、手动收藏岗位。
+私人求职助手。当前完成里程碑 M2：个人资料、项目档案、旧简历导入、母版预览与打印。
 
 产品行为以 `docs/boring-ai-resume-PRD.md` 为准，工程实现以 `docs/boring-ai-resume-Spec.md` 为准。
 
@@ -37,7 +37,7 @@ pnpm dev
 - 我的简历 `/resumes`
 - 岗位库 `/jobs`
 
-在岗位库手动新增「示例科技 / Vue 前端」。如果填写同一条 BOSS 职位详情链接，重复保存只会保留一条。刷新后数据仍在。收藏不会调用模型。
+默认 `MODEL_MODE=mock`，导入和生成走本地模拟结果，不调用真实 DeepSeek。需要真实模型时，在未提交的 `.dev.vars` 里设置 `MODEL_MODE=live` 和 `DEEPSEEK_API_KEY`。
 
 ## 检查命令
 
@@ -48,7 +48,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-`pnpm test` 和 CI 只使用虚构数据与本地模拟，不调用付费模型，不写真实 Notion，不自动部署。
+`pnpm test` 和 CI 只使用虚构数据与本地模拟，不调用付费模型，不写真实 Notion，不自动部署。未执行前端 build 时，`pnpm test` 也应通过。
 
 ## 数据库
 
@@ -56,4 +56,4 @@ pnpm test:e2e
 
 ## 部署
 
-M1 不包含远程部署。生产环境必须使用 Cloudflare Access，且 `AUTH_MODE` 不能设为 `local`。部署需要用户另行授权。
+M2 不包含远程部署。生产环境必须使用 Cloudflare Access，且 `AUTH_MODE` 不能设为 `local`。部署需要用户另行授权。
