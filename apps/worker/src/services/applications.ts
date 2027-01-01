@@ -24,7 +24,26 @@ function toApplication(row: typeof applications.$inferSelect): ApplicationRecord
     revision: row.revision,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    candidates: parseCandidates(row.notionCandidatesJson),
+    syncMessage: row.syncMessage,
   });
+}
+
+function parseCandidates(raw: string | null) {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function isNotionSyncConfigured(env: { NOTION_MODE?: string; NOTION_TOKEN?: string; NOTION_DATABASE_ID?: string; NOTION_DATA_SOURCE_ID?: string }) {
+  const mode = (env.NOTION_MODE ?? "").trim();
+  if (mode === "mock") return true;
+  if (mode === "unconfigured") return false;
+  return Boolean(env.NOTION_TOKEN && (env.NOTION_DATA_SOURCE_ID || env.NOTION_DATABASE_ID));
 }
 
 export async function getApplicationByJob(db: D1Database, jobId: string): Promise<ApplicationRecord | null> {
@@ -75,6 +94,10 @@ export async function saveApplication(
       versionId: version.id,
       appliedDate: parsed.data.appliedDate,
       syncState: "unconfigured",
+      notionBlockId: null,
+      notionCandidatesJson: null,
+      syncMessage: null,
+      syncLockUntil: null,
       notionPageId: null,
       notionUrl: null,
       lastErrorCode: null,

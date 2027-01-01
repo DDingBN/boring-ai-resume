@@ -1,6 +1,6 @@
 # boring-ai-resume
 
-私人求职助手。当前完成里程碑 M3：分析 JD、审核定制建议、导出岗位快照，并记录实际投递版本。
+私人求职助手。当前完成里程碑 M4：可用插件从 BOSS 直聘收藏岗位，并在确认投递后同步到个人 Notion。
 
 产品行为以 `docs/boring-ai-resume-PRD.md` 为准，工程实现以 `docs/boring-ai-resume-Spec.md` 为准。
 
@@ -39,6 +39,16 @@ pnpm dev
 
 默认 `MODEL_MODE=mock`，导入和生成走本地模拟结果，不调用真实 DeepSeek。需要真实模型时，在未提交的 `.dev.vars` 里设置 `MODEL_MODE=live` 和 `DEEPSEEK_API_KEY`。
 
+默认 `NOTION_MODE=mock`，确认投递后走内存看板替身。未配置时返回 `unconfigured`，本地记录仍保留。真实联调再设置 `NOTION_MODE=live`、`NOTION_TOKEN`，以及 `NOTION_DATA_SOURCE_ID` 或 `NOTION_DATABASE_ID`。
+
+## 加载插件
+
+```bash
+pnpm --filter @boring-ai-resume/extension build
+```
+
+在 Chrome 打开 `chrome://extensions`，启用开发者模式，加载 `apps/extension/.output/chrome-mv3`。弹窗里可改工作台地址，默认 `http://127.0.0.1:8787`。只在你点击插件时读取当前页。
+
 ## 检查命令
 
 ```bash
@@ -56,4 +66,4 @@ pnpm test:e2e
 
 ## 部署
 
-M3 不包含远程部署，也不接入真实 Notion 同步。生产环境必须使用 Cloudflare Access，且 `AUTH_MODE` 不能设为 `local`。部署需要用户另行授权。
+M4 已接入 Notion 同步代码，但默认不写真实看板。生产环境必须使用 Cloudflare Access，且 `AUTH_MODE` 不能设为 `local`。部署和真实 Notion 联调需要用户另行授权。
