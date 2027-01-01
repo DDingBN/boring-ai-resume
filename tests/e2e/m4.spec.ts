@@ -137,6 +137,20 @@ test("failed Notion sync keeps the local application and can be retried", async 
   await expect(page.getByTestId("notion-sync-state")).toContainText("已同步");
 });
 
+test("timeout Notion sync stays needs_check until the user confirms create", async ({ page }) => {
+  await login(page);
+  await prepareExportedJob(page, "同步超时科技", "Vue 前端");
+  await page.getByTestId("record-application").click();
+  await page.getByTestId("confirm-application").click();
+  await expect(page.getByTestId("applied-date")).toBeVisible();
+  await expect(page.getByTestId("notion-sync-state")).toContainText("需核对");
+  await expect(page.getByTestId("notion-recheck")).toBeVisible();
+  await page.getByTestId("notion-recheck").click();
+  await expect(page.getByTestId("notion-sync-state")).toContainText("需核对");
+  await page.getByTestId("notion-create-new").click();
+  await expect(page.getByTestId("notion-sync-state")).toContainText("已同步");
+});
+
 test("unconfigured Notion still keeps the local application and shows a clear hint", async ({ page }) => {
   await login(page);
   await page.route("**/api/applications/*/sync", async (route) => {

@@ -110,6 +110,8 @@ export function mockFailureForCompany(company: string): "failed" | "timeout" | n
   if (company.includes("同步失败")) {
     return markMockCompanyFailedOnce(company) ? "failed" : null;
   }
-  if (company.includes("同步超时")) return "timeout";
+  if (company.includes("同步超时")) {
+    return markMockCompanyFailedOnce(company) ? "timeout" : null;
+  }
   return null;
 }
