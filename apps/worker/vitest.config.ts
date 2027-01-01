@@ -23,6 +23,7 @@ export default defineConfig(async () => {
             LOCAL_AUTH_SECRET: "local-dev-only-not-for-production",
             MODEL_MODE: "mock",
             DEEPSEEK_MODEL: "deepseek-chat",
+            NOTION_MODE: "unconfigured",
           },
         },
       }),

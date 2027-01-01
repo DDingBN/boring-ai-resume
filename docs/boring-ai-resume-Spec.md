@@ -175,7 +175,7 @@ Worker 给每个允许引用的来源分配 ID，校验摘录为该来源原文�
 |---|---|
 | DB | Worker 的 D1 binding，开发、测试与生产数据隔离 |
 | DEEPSEEK_API_KEY、NOTION_TOKEN | Worker Secrets，开发仅用未提交的本地秘密文件 |
-| DEEPSEEK_MODEL、NOTION_VERSION、NOTION_DATA_SOURCE_ID | Worker 环境配置，固定经验证的模型及 API 版本 |
+| DEEPSEEK_MODEL、NOTION_VERSION、NOTION_DATA_SOURCE_ID、NOTION_DATABASE_ID、NOTION_MODE | Worker 环境配置。`NOTION_MODE=mock` 使用本地替身；缺 Token 或数据源时同步状态为 `unconfigured` |
 | APP_ORIGIN、ACCESS_ISSUER、ACCESS_AUD、OWNER_EMAIL | 私人工作台来源与身份策略 |
 | WORKBENCH_ORIGIN | 插件构建时工作台地址，公开配置，绝不包含令牌 |
 

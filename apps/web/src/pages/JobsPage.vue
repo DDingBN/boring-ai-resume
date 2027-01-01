@@ -143,6 +143,10 @@ import {
   isHttpUrl,
   jobProgressLabel,
   shouldShowOnboarding,
+  HANDOFF_MESSAGE_SOURCE,
+  readHandoffIdFromHash,
+  type HandoffIntent,
+  type HandoffJobPayload,
   type Job,
   type JobProgressStatus,
   type JobSaveResult,
@@ -274,6 +278,7 @@ async function save() {
   }
   saving.value = true;
   saveHint.value = "";
+  const pathWhenSaving = route.fullPath;
   try {
     const result = await api<JobSaveResult>("/api/jobs", {
       method: "POST",
@@ -301,7 +306,10 @@ async function save() {
     }
     showForm.value = false;
     await load();
-    await router.push(`/jobs/${result.job.id}`);
+    // 保存期间如果用户已经点去别的页面，就不要再把路由推回新岗位详情。
+    if (route.fullPath === pathWhenSaving) {
+      await router.push(`/jobs/${result.job.id}`);
+    }
   } catch (err) {
     saveHint.value = err instanceof Error ? err.message : "保存失败";
   } finally {
@@ -347,12 +355,85 @@ onBeforeRouteLeave((to) => {
 
 onMounted(() => {
   window.addEventListener("resize", onResize);
+  window.addEventListener("message", onHandoffMessage);
   void load();
+  void consumePluginHandoff();
 });
 
 onUnmounted(() => {
   window.removeEventListener("resize", onResize);
+  window.removeEventListener("message", onHandoffMessage);
 });
+
+function onHandoffMessage(event: MessageEvent) {
+  if (event.source !== window || event.origin !== window.location.origin) return;
+  const data = event.data as { source?: string; type?: string; id?: string } | null;
+  if (data?.source === HANDOFF_MESSAGE_SOURCE && data.type === "HANDOFF_READY" && data.id) {
+    void consumePluginHandoff(data.id);
+  }
+}
+
+async function consumePluginHandoff(explicitId?: string) {
+  const id = explicitId ?? readHandoffIdFromHash(window.location.hash);
+  if (!id) {
+    if (window.location.hash.startsWith("#import=")) {
+      error.value = "插件移交编号无效。请从插件重新打开，或手动粘贴 JD。";
+    }
+    return;
+  }
+  const payload = await askExtension<{ ok: boolean; intent?: HandoffIntent; job?: HandoffJobPayload; message?: string }>(
+    "HANDOFF_PEEK",
+    id,
+  );
+  if (!payload?.ok || !payload.job) {
+    error.value = payload?.message ?? "没有取回插件暂存的岗位。若刚登录，请从插件重新打开或手动粘贴。";
+    return;
+  }
+  try {
+    const result = await api<JobSaveResult>("/api/jobs", {
+      method: "POST",
+      body: JSON.stringify(payload.job),
+    });
+    if (payload.intent === "analyze") {
+      await api(`/api/jobs/${result.job.id}/analyze`, {
+        method: "POST",
+        body: JSON.stringify({ jdRevision: result.job.jdRevision }),
+      });
+    }
+    await askExtension("HANDOFF_ACK", id);
+    history.replaceState(null, "", `/jobs/${result.job.id}`);
+    if (result.duplicate) {
+      notify("info", result.jdChanged ? "该岗位已存在，已打开原记录。正文有变化，请确认是否更新。" : "该岗位已存在，已打开原记录");
+    } else if (result.similar.length > 0) {
+      notify("warning", "没有可靠职位链接，已新建记录。发现公司与岗位名相似的旧记录，请自行核对。");
+    } else {
+      notify("success", payload.intent === "analyze" ? "岗位已保存并完成分析" : "岗位已保存");
+    }
+    await load();
+    await router.replace(`/jobs/${result.job.id}`);
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : "保存插件移交的岗位失败";
+  }
+}
+
+function askExtension<T>(type: "HANDOFF_PEEK" | "HANDOFF_ACK", id: string): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      window.removeEventListener("message", onResult);
+      resolve(null);
+    }, 2500);
+    function onResult(event: MessageEvent) {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      const data = event.data as { source?: string; type?: string; id?: string; response?: T } | null;
+      if (data?.source !== HANDOFF_MESSAGE_SOURCE || data.type !== `${type}_RESULT` || data.id !== id) return;
+      window.clearTimeout(timer);
+      window.removeEventListener("message", onResult);
+      resolve(data.response ?? null);
+    }
+    window.addEventListener("message", onResult);
+    window.postMessage({ source: HANDOFF_MESSAGE_SOURCE, type, id }, window.location.origin);
+  });
+}
 </script>
 
 <style scoped>

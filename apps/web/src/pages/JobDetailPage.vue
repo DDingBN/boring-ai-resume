@@ -65,6 +65,28 @@
         已记录投递：{{ job.appliedDate }}
         <span v-if="job.application"> · 实际版本 V{{ job.application.versionNo }}</span>
       </p>
+      <section v-if="application" class="no-print mb-3 grid gap-2 rounded-xl border border-[var(--line)] bg-[#f7f9fa] p-3" data-testid="notion-sync-panel">
+        <p class="text-sm" data-testid="notion-sync-state">Notion：{{ syncStateLabel(application.syncState) }}</p>
+        <p v-if="application.syncMessage" class="text-sm text-[var(--muted)]" data-testid="notion-sync-message">{{ application.syncMessage }}</p>
+        <div v-if="application.syncState === 'needs_check'" class="grid gap-2" data-testid="notion-candidates">
+          <p class="text-sm">请先核对 Notion。有候选记录时请选择更新哪一条；没有候选或确认没有建成时，再明确新建。确认前不会改看板。</p>
+          <label v-for="item in application.candidates ?? []" :key="item.pageId" class="flex items-start gap-2 text-sm">
+            <input v-model="selectedCandidateId" type="radio" :value="item.pageId" :data-testid="`notion-candidate-${item.pageId}`" />
+            <span>{{ item.company }} · {{ item.title || "未填岗位" }} · {{ item.status || "无状态" }}</span>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" data-testid="notion-recheck" @click="retrySync">重新核对</Button>
+            <Button size="sm" data-testid="notion-link-candidate" :disabled="!selectedCandidateId" @click="resolveSync('link')">更新所选记录</Button>
+            <Button size="sm" variant="outline" data-testid="notion-create-new" @click="resolveSync('create')">确认新建记录</Button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <Button v-if="application.syncState === 'failed' || application.syncState === 'pending'" size="sm" variant="outline" data-testid="notion-retry-sync" @click="retrySync">
+            重试同步
+          </Button>
+          <a v-if="application.notionUrl" :href="application.notionUrl" target="_blank" rel="noreferrer" class="text-sm underline" data-testid="notion-open-link">打开 Notion</a>
+        </div>
+      </section>
       <p v-if="hint" class="no-print text-sm text-neutral-600" data-testid="job-hint">{{ hint }}</p>
       <p v-if="!job.analysis || job.analysisStale" class="no-print text-sm text-neutral-600" data-testid="tailor-need-analysis">
         请先分析 JD 后再开始定制
@@ -277,6 +299,7 @@ const showJdEditor = ref(false);
 const showRetailor = ref(false);
 const applyVersionId = ref("");
 const applyDate = ref(beijingToday());
+const selectedCandidateId = ref("");
 const isNarrow = computed(() => window.innerWidth <= 760);
 const jdChanged = computed(() => Boolean(job.value && jdText.value !== job.value.jdText));
 const previewResume = computed(() => snapshot.value ?? draft.value?.preview ?? null);
@@ -362,6 +385,7 @@ async function load() {
     draft.value = nextDraft;
     versions.value = nextVersions;
     application.value = nextApplication;
+    selectedCandidateId.value = nextApplication?.candidates?.[0]?.pageId ?? "";
     snapshot.value = null;
   } catch (err) {
     if (seq !== loadSeq) return;
@@ -559,9 +583,12 @@ async function confirmApplication() {
       }),
     });
     showApply.value = false;
-    notify("success", "已记录投递。未配置 Notion 时仍保留本地记录。");
+    notify("success", "已记录投递。接下来才会尝试同步 Notion。");
     try {
-      await api(`/api/applications/${application.value.id}/sync`, { method: "POST" });
+      application.value = await api<ApplicationRecord>(`/api/applications/${application.value.id}/sync`, {
+        method: "POST",
+        body: JSON.stringify({ revision: application.value.revision }),
+      });
     } catch {
       // 同步失败不影响已经落库的投递记录。
     }
@@ -569,6 +596,46 @@ async function confirmApplication() {
     emit("changed");
   } catch (err) {
     hint.value = err instanceof Error ? err.message : "记录投递失败";
+  }
+}
+
+function syncStateLabel(state: ApplicationRecord["syncState"]) {
+  return {
+    pending: "待同步",
+    syncing: "同步中",
+    synced: "已同步",
+    failed: "同步失败",
+    needs_check: "需核对",
+    unconfigured: "未配置",
+  }[state];
+}
+
+async function retrySync() {
+  if (!application.value) return;
+  try {
+    application.value = await api<ApplicationRecord>(`/api/applications/${application.value.id}/sync`, {
+      method: "POST",
+      body: JSON.stringify({ revision: application.value.revision }),
+    });
+    await load();
+  } catch (err) {
+    hint.value = err instanceof Error ? err.message : "同步失败，本地投递记录仍保留";
+  }
+}
+
+async function resolveSync(action: "link" | "create") {
+  if (!application.value) return;
+  try {
+    application.value = await api<ApplicationRecord>(`/api/applications/${application.value.id}/sync`, {
+      method: "POST",
+      body: JSON.stringify({
+        revision: application.value.revision,
+        resolution: action === "link" ? { action: "link", pageId: selectedCandidateId.value } : { action: "create" },
+      }),
+    });
+    await load();
+  } catch (err) {
+    hint.value = err instanceof Error ? err.message : "核对失败，请重试";
   }
 }
 

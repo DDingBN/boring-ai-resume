@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import path from "node:path";
 
@@ -10,6 +10,16 @@ const persistDir = path.join(workerDir, ".data/e2e");
 
 if (!existsSync(localVars) && existsSync(exampleVars)) {
   copyFileSync(exampleVars, localVars);
+}
+
+// E2E 走内存 Notion 替身，覆盖同步成功、候选确认和失败重试，不访问真实看板。
+if (existsSync(localVars)) {
+  const current = readFileSync(localVars, "utf8");
+  if (!/^NOTION_MODE=/m.test(current)) {
+    writeFileSync(localVars, `${current.trim()}\nNOTION_MODE=mock\n`);
+  } else {
+    writeFileSync(localVars, current.replace(/^NOTION_MODE=.*$/m, "NOTION_MODE=mock"));
+  }
 }
 
 // E2E 使用单独的本地库目录，避免污染开发数据，也避免读到上次残留。
@@ -26,6 +36,7 @@ function run(command, args) {
 }
 
 await run("pnpm", ["--filter", "@boring-ai-resume/web", "build"]);
+await run("pnpm", ["--filter", "@boring-ai-resume/extension", "build"]);
 await run("pnpm", [
   "--filter",
   "@boring-ai-resume/worker",

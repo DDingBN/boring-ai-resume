@@ -9,6 +9,7 @@
     "typecheck": "wxt prepare && vue-tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@boring-ai-resume/shared": "workspace:*",
     "vue": "3.5.48"
   },
   "devDependencies": {

@@ -6,6 +6,7 @@ import { isAllowedOrigin } from "./origin";
 import { createDeepSeekClient } from "./deepseek/client";
 import { getProfile, saveProfile } from "./services/profile";
 import { getApplication, getApplicationByJob, saveApplication } from "./services/applications";
+import { syncApplication } from "./services/notion-sync";
 import { getDraft, patchDraft, tailorJob } from "./services/drafts";
 import { createVersion, getVersion, listVersions } from "./services/versions";
 import { analyzeJob, getJob, listJobs, patchJob, saveJob } from "./services/jobs";
@@ -33,7 +34,17 @@ const app = new Hono<{ Bindings: Env; Variables: { requestId: string; ownerEmail
 app.use("*", async (c, next) => {
   c.set("requestId", crypto.randomUUID());
   await next();
+  const origin = c.req.header("Origin");
+  if (origin?.startsWith("chrome-extension://") && isAllowedOrigin(c.req.raw, c.env)) {
+    c.header("Access-Control-Allow-Origin", origin);
+    c.header("Access-Control-Allow-Credentials", "true");
+    c.header("Access-Control-Allow-Headers", "content-type");
+    c.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,OPTIONS");
+    c.header("Vary", "Origin");
+  }
 });
+
+app.options("/api/*", (c) => c.body(null, 204));
 
 app.onError((error, c) => {
   console.error(JSON.stringify({ requestId: c.get("requestId"), result: "error" }));
@@ -79,7 +90,12 @@ app.post("/api/auth/logout", async (c) => {
 });
 
 app.use("/api/*", async (c, next) => {
-  if (c.req.path === "/api/session" || c.req.path === "/api/auth/local" || c.req.path === "/api/auth/logout") {
+  if (
+    c.req.method === "OPTIONS" ||
+    c.req.path === "/api/session" ||
+    c.req.path === "/api/auth/local" ||
+    c.req.path === "/api/auth/logout"
+  ) {
     await next();
     return;
   }
@@ -206,12 +222,11 @@ app.get("/api/applications/:id", async (c) => {
 });
 
 app.post("/api/applications/:id/sync", async (c) => {
-  const application = await getApplication(c.env.DB, c.req.param("id"));
-  if (!application) {
-    return jsonError(c, 404, "not_found", "投递记录不存在");
+  const result = await syncApplication(c.env, c.req.param("id"), await c.req.json().catch(() => ({})));
+  if (!result.ok) {
+    return jsonError(c, result.status, result.code, result.message);
   }
-  // M3 只保证本地记录成功。未配置 Notion 时保持 unconfigured，不假装已同步。
-  return jsonData(c, application);
+  return jsonData(c, result.application);
 });
 
 app.get("/api/projects", async (c) => jsonData(c, await listProjects(c.env.DB)));

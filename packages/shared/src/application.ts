@@ -26,6 +26,26 @@ export const applicationWriteSchema = z.object({
   confirmChange: z.boolean().optional(),
 });
 
+export const notionCandidateSchema = z.object({
+  pageId: z.string().min(1),
+  url: z.string().nullable(),
+  company: z.string(),
+  title: z.string().nullable(),
+  status: z.string().nullable(),
+  jdUrl: z.string().nullable(),
+  match: z.enum(["exact", "similar", "url"]),
+});
+
+export const applicationSyncSchema = z.object({
+  revision: z.number().int().positive().optional(),
+  resolution: z
+    .union([
+      z.object({ action: z.literal("link"), pageId: z.string().min(1) }),
+      z.object({ action: z.literal("create") }),
+    ])
+    .optional(),
+});
+
 export const applicationSchema = z.object({
   id: z.string().min(1),
   jobId: z.string().min(1),
@@ -38,8 +58,12 @@ export const applicationSchema = z.object({
   revision: z.number().int().positive(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  candidates: z.array(notionCandidateSchema).optional(),
+  syncMessage: z.string().nullable().optional(),
 });
 
 export type ResumeVersion = z.infer<typeof resumeVersionSchema>;
 export type ApplicationRecord = z.infer<typeof applicationSchema>;
 export type ApplicationWrite = z.infer<typeof applicationWriteSchema>;
+export type ApplicationSync = z.infer<typeof applicationSyncSchema>;
+export type NotionCandidate = z.infer<typeof notionCandidateSchema>;

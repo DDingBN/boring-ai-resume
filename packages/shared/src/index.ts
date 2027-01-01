@@ -63,6 +63,17 @@ export {
   type DedupeInput,
 } from "./dedupe";
 export {
+  HANDOFF_MESSAGE_SOURCE,
+  HANDOFF_TTL_MS,
+  createHandoffRecord,
+  isHandoffExpired,
+  readHandoffIdFromHash,
+  takeHandoffRecord,
+  type HandoffIntent,
+  type HandoffJobPayload,
+  type HandoffRecord,
+} from "./handoff";
+export {
   formatValidationMessage,
   isHttpUrl,
   optionalEmailError,
@@ -108,10 +119,14 @@ export { beijingToday, isBeijingDate } from "./beijing-date";
 export {
   TEMPLATE_VERSION,
   applicationSchema,
+  applicationSyncSchema,
   applicationWriteSchema,
+  notionCandidateSchema,
   resumeVersionSchema,
   versionCreateSchema,
   type ApplicationRecord,
+  type ApplicationSync,
   type ApplicationWrite,
+  type NotionCandidate,
   type ResumeVersion,
 } from "./application";

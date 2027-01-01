@@ -8,6 +8,12 @@ export type Env = {
   ACCESS_AUD?: string;
   ACCESS_JWKS_JSON?: string;
   APP_ORIGIN?: string;
+  EXTENSION_ORIGIN?: string;
+  NOTION_MODE?: string;
+  NOTION_TOKEN?: string;
+  NOTION_DATABASE_ID?: string;
+  NOTION_DATA_SOURCE_ID?: string;
+  NOTION_VERSION?: string;
   TEST_MIGRATIONS?: unknown;
   MODEL_MODE?: string;
   DEEPSEEK_API_KEY?: string;

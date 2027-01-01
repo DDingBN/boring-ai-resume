@@ -6,3 +6,6 @@ LOCAL_AUTH_SECRET=local-dev-only-not-for-production
 APP_ORIGIN=http://localhost:5173,http://127.0.0.1:5173,http://localhost:8787,http://127.0.0.1:8787
 MODEL_MODE=mock
 DEEPSEEK_MODEL=deepseek-chat
+# 本地默认同步到内存替身。真实联调再改 live，并在未提交文件里填写 Token。
+NOTION_MODE=mock
+NOTION_VERSION=2022-06-28

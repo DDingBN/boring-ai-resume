@@ -51,8 +51,9 @@ async function submit() {
       method: "POST",
       body: JSON.stringify({ email: email.value.trim() }),
     });
+    const handoff = typeof route.query.handoff === "string" ? route.query.handoff : "";
     const next = typeof route.query.next === "string" ? route.query.next : "/jobs";
-    await router.replace(next);
+    await router.replace(handoff ? `/jobs#import=${handoff}` : next);
   } catch (err) {
     error.value = err instanceof Error ? err.message : "登录失败";
   } finally {
