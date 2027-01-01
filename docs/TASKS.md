@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M4 开发与独立审查完成，待 Grok Bot 里程碑验收。未合并 main |
 | 当前任务 | T017–T019 已完成开发与复查。下一步是里程碑验收和真实联调 |
-| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（184）、`pnpm build`、`pnpm test:e2e`（34，`workers: 1`）通过。PR #7 在 `9b45100` 的远程 CI 通过；随后文档提交的 CI 因 375px 岗位保存竞态失败，已让保存完成后再切回列表。真实 BOSS / Notion / Chrome 插件未联调 |
+| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（184）、`pnpm build`、`pnpm test:e2e`（34，`workers: 1`）通过。已修插件弹窗 401 后登录按钮不显示，以及工作台地址「保存」折行。真实 BOSS / Notion / Chrome 插件未联调 |
 | 下一个能体验的结果 | 在 BOSS 职位页打开插件收藏岗位；确认投递后按公司名核对 Notion 候选，失败可重试 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`、`NOTION_MODE=mock`。真实看板字段映射待 M5 用真实库核对 |
 
@@ -185,5 +185,5 @@
 | T022 视觉返工 / 2026-12-31 | 列表状态标签统一灰底；详情标签统一蓝底。步骤条挤在左侧且无连接线，完成态用字体 `✓`，对勾在圆圈里偏移 | 按 `prototype-v2.html` 给 7 种状态分别上色，列表与详情共用。步骤条补灰色连接线并用 SVG 对勾居中。375px 换行时隐藏连接线。本地 `pnpm typecheck`、`pnpm test` 156、`pnpm build`、`pnpm test:e2e` 24 通过 | 不适用 | 主 Agent 自测，独立复核未执行 | 远程 CI 在 `6bf9936` 通过 |
 | CI E2E 竞态 / 2027-01-01 | `main` 连续 3 次在 `pnpm test:e2e` 失败：点侧栏后目标页不出现；保存资料后刷新姓名为空；采纳后立刻导出没有带上新决定 | 岗位库离开页面后不再自动打开第一条。个人资料读完前锁定表单。审核保存与导出排队，导出等待最新 revision。API 增加 `Cache-Control: no-store`。新增 `tests/e2e/races.spec.ts`。本地连续 3 轮 E2E 27 通过 | 不适用 | 主 Agent 自测，独立复核未执行 | 待本 PR 远程 CI |
 | T017 / 2027-01-01 | `extractJobFromHtml` 尚未实现，6 项提取测试失败 | 按 BOSS 详情页、同页切换、缺字段、空正文和非职位页夹具实现提取。`boss-extract.test.ts` 6 项通过。弹窗沿用品牌色，可校对后收藏 | 不适用 | 主 Agent 自测，独立复核未执行 | 真实 BOSS 页未联调 |
-| T018 / 2027-01-01 | 插件只能构建，不能保存岗位 | 弹窗调用工作台 `POST /api/jobs`，401 时走一次性移交。未登录打开 `/login?handoff=`，避免地址片段丢失。`handoff.test.ts` 与扩展来源测试通过 | 不适用 | 初审提出登录丢 hash 等 P1，已修。复查版本 `9b45100` 无剩余 P0/P1 | 真实 Chrome 加载未验证 |
+| T018 / 2027-01-01 | 插件只能构建，不能保存岗位 | 弹窗调用工作台 `POST /api/jobs`，401 时走一次性移交。未登录打开 `/login?handoff=`，避免地址片段丢失。`handoff.test.ts` 与扩展来源测试通过 | 不适用 | 初审提出登录丢 hash 等 P1，已修。复查版本 `9b45100` 无剩余 P0/P1。验收返工：401 后在错误提示下显示登录按钮，保存按钮不再折行 | 真实 Chrome 加载未验证 |
 | T019 / 2027-01-01 | 同步接口只返回原投递记录，独立测试在实现前按契约编写 | 按公司名查重，候选需确认。mock 覆盖 synced / needs_check / failed / unconfigured。独立测试 16 项通过。E2E 覆盖同步、候选更新/新建、失败重试、超时核对和未配置提示 | Test Engineer 编写并复跑 `independent-notion.test.ts` 16 项通过。首次对进行中实现为 14 通过 2 失败 | 复查版本 `9b45100` 无剩余 P0/P1。mock 超时只发生一次，核对后可确认新建 | 真实 Notion 字段映射未联调。远程 CI 在 `9b45100` 通过 |

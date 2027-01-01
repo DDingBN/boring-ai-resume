@@ -12,14 +12,13 @@
       <label>工作台地址</label>
       <div class="row">
         <input v-model="workbenchInput" data-testid="workbench-origin" placeholder="http://127.0.0.1:8787" />
-        <button class="ghost" type="button" data-testid="save-workbench" @click="saveOrigin">保存</button>
+        <button class="ghost save-origin" type="button" data-testid="save-workbench" @click="saveOrigin">保存</button>
       </div>
       <p v-if="!originReady" class="hint error">还没配置工作台地址。保存后才能收藏岗位。</p>
     </section>
 
     <section v-if="pageMessage" class="card">
       <p class="hint" :class="{ error: pageError }" data-testid="page-message">{{ pageMessage }}</p>
-      <button v-if="needLogin" class="primary" type="button" data-testid="open-login" @click="openLogin">打开工作台登录</button>
     </section>
 
     <section class="card">
@@ -45,6 +44,7 @@
     </section>
 
     <p v-if="status" class="hint" :class="{ error: statusError }" data-testid="popup-status">{{ status }}</p>
+    <button v-if="needLogin" class="primary" type="button" data-testid="open-login" @click="openLogin">打开工作台登录</button>
 
     <div class="actions">
       <button class="primary" type="button" data-testid="save-job" :disabled="busy || !canSubmit" @click="submit('save')">
@@ -319,6 +319,11 @@ button:disabled {
 .ghost {
   background: #e8edfd;
   color: #3157d5;
+}
+.save-origin {
+  flex: none;
+  min-width: 64px;
+  white-space: nowrap;
 }
 .link {
   background: transparent;
