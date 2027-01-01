@@ -9,6 +9,7 @@ export function jsonError(
   code: string,
   message: string,
 ) {
+  c.header("Cache-Control", "no-store");
   return c.json(
     {
       error: {
@@ -22,6 +23,8 @@ export function jsonError(
 }
 
 export function jsonData<T>(c: AppContext, data: T, status: 200 | 201 = 200) {
+  // 资料和草稿每次都要读到刚写下的结果，避免浏览器把旧的空资料留下来。
+  c.header("Cache-Control", "no-store");
   return c.json({ data }, status);
 }
 

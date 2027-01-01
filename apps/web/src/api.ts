@@ -11,6 +11,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers,
     credentials: "include",
+    cache: "no-store",
   });
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {

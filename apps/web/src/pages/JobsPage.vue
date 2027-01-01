@@ -138,7 +138,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import {
   isHttpUrl,
   jobProgressLabel,
@@ -186,6 +186,8 @@ const saveHint = ref("");
 const showForm = ref(false);
 const collapsed = ref(false);
 const viewportWidth = ref(typeof window === "undefined" ? 1024 : window.innerWidth);
+// 桌面端打开岗位库时会自动进入第一条。如果这时用户已经点去别的页面，就不能再改路由，否则会把那次跳转顶掉。
+const autoOpenEnabled = ref(true);
 const isNarrow = computed(() => viewportWidth.value <= 760);
 const selectedId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
 const hasMaster = computed(() => resumes.value.length > 0);
@@ -329,11 +331,19 @@ watch(visibleFilters, (items) => {
 watch(
   () => [route.params.id, jobs.value.length, viewportWidth.value] as const,
   () => {
+    if (!autoOpenEnabled.value) return;
+    if (route.path !== "/jobs") return;
     if (!route.params.id && jobs.value[0] && viewportWidth.value > 760) {
       void router.replace(`/jobs/${jobs.value[0].id}`);
     }
   },
 );
+
+onBeforeRouteLeave((to) => {
+  if (!to.path.startsWith("/jobs")) {
+    autoOpenEnabled.value = false;
+  }
+});
 
 onMounted(() => {
   window.addEventListener("resize", onResize);
