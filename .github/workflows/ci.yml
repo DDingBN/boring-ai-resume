@@ -33,3 +33,12 @@ jobs:
         run: pnpm test:e2e
         env:
           CI: "true"
+      - name: Upload Playwright diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e
+          path: |
+            test-results
+            playwright-report
+          if-no-files-found: ignore

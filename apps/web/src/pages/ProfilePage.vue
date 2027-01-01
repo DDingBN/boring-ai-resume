@@ -5,7 +5,7 @@
         <h1 class="text-[27px] font-semibold">个人资料</h1>
         <p class="mt-1 text-sm text-[var(--muted)]">生成简历的事实来源。姓名和联系方式由你维护，模型不能改写；资料不完整也可以先保存。</p>
       </div>
-      <Button data-testid="save-profile" :loading="saving" @click="save">保存资料</Button>
+      <Button data-testid="save-profile" :loading="saving" :disabled="!profileReady" @click="save">保存资料</Button>
     </div>
     <OnboardingCard v-if="showOnboarding" :has-master="resumeCount > 0" :has-fresh-job="hasFreshJob" />
     <Alert v-if="error" variant="error">{{ error }}</Alert>
@@ -17,27 +17,27 @@
           <h2 class="text-lg font-semibold">基础资料</h2>
           <div class="grid gap-2">
             <Label>姓名</Label>
-            <Input v-model="form.basics.name" data-testid="profile-name" />
+            <Input v-model="form.basics.name" data-testid="profile-name" :disabled="!profileReady" />
           </div>
           <div class="grid gap-2 sm:grid-cols-2">
             <div class="grid gap-2">
               <Label>电话</Label>
-              <Input v-model="form.basics.phone" data-testid="profile-phone" />
+              <Input v-model="form.basics.phone" data-testid="profile-phone" :disabled="!profileReady" />
               <p v-if="phoneError" class="text-sm text-red-700" data-testid="profile-phone-error">{{ phoneError }}</p>
             </div>
             <div class="grid gap-2">
               <Label>城市</Label>
-              <Input v-model="form.basics.city" data-testid="profile-city" />
+              <Input v-model="form.basics.city" data-testid="profile-city" :disabled="!profileReady" />
             </div>
           </div>
           <div class="grid gap-2">
             <Label>邮箱</Label>
-            <Input v-model="form.basics.email" data-testid="profile-email" />
+            <Input v-model="form.basics.email" data-testid="profile-email" :disabled="!profileReady" />
             <p v-if="emailError" class="text-sm text-red-700" data-testid="profile-email-error">{{ emailError }}</p>
           </div>
           <div class="grid gap-2">
             <Label>链接（每行一个）</Label>
-            <Textarea v-model="linksText" :rows="2" data-testid="profile-links" />
+            <Textarea v-model="linksText" :rows="2" data-testid="profile-links" :disabled="!profileReady" />
             <p v-if="linksError" class="text-sm text-red-700" data-testid="profile-links-error">{{ linksError }}</p>
           </div>
         </form>
@@ -241,6 +241,9 @@ const emailError = ref("");
 const phoneError = ref("");
 const linksError = ref("");
 const saving = ref(false);
+// 资料还没读回来之前先锁住表单。否则用户刚填的姓名会被晚到的空资料盖掉，保存后刷新就变成空白。
+const profileReady = ref(false);
+let loadSeq = 0;
 const projects = ref<Project[]>([]);
 const jobs = ref<Job[]>([]);
 const resumeCount = ref(0);
@@ -301,8 +304,11 @@ function companyLabel(companyId: string | null) {
 }
 
 async function load() {
+  const seq = ++loadSeq;
+  profileReady.value = false;
   try {
     const profile = await api<Profile>("/api/profile");
+    if (seq !== loadSeq) return;
     form.basics.name = profile.basics.name;
     form.basics.phone = profile.basics.phone ?? "";
     form.basics.email = profile.basics.email ?? "";
@@ -311,15 +317,19 @@ async function load() {
     form.education = profile.education;
     form.work = profile.work;
     form.revision = profile.revision;
+    profileReady.value = true;
     projects.value = await api<Project[]>("/api/projects");
     jobs.value = await api<Job[]>("/api/jobs");
     resumeCount.value = (await api<ResumeRecord[]>("/api/resumes")).length;
+    if (seq !== loadSeq) return;
   } catch (err) {
+    if (seq !== loadSeq) return;
     error.value = err instanceof Error ? err.message : "无法读取个人资料";
   }
 }
 
 async function save() {
+  if (!profileReady.value) return;
   hint.value = "";
   emailError.value = optionalEmailError(form.basics.email) ?? "";
   phoneError.value = optionalPhoneError(form.basics.phone) ?? "";

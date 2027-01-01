@@ -2,7 +2,8 @@
   <textarea
     :value="modelValue"
     :rows="rows"
-    :class="cn('flex min-h-20 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-neutral-400', props.class)"
+    :disabled="disabled"
+    :class="cn('flex min-h-20 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50', props.class)"
     @input="onInput"
   />
 </template>
@@ -15,6 +16,7 @@ const props = withDefaults(
     modelValue?: string;
     rows?: number;
     class?: string;
+    disabled?: boolean;
   }>(),
   { rows: 4 },
 );

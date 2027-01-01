@@ -156,7 +156,7 @@
           </A4Fit>
           <p v-else class="text-sm text-[var(--muted)]">开始定制后，这里会显示审核预览。导出第一个版本后才能记录投递。</p>
           <div class="mt-3 grid gap-2 no-print">
-            <Button v-if="draft" data-testid="export-job" :loading="exporting" @click="exportJob">
+            <Button v-if="draft" data-testid="export-job" :loading="exporting" :disabled="savingDecision" @click="exportJob">
               导出 PDF（保存 V{{ nextVersionNo }} 快照）
             </Button>
             <Button v-if="versions.length" variant="outline" data-testid="record-application" @click="openApplication">
@@ -251,6 +251,19 @@ const hint = ref("");
 const analyzing = ref(false);
 const tailoring = ref(false);
 const exporting = ref(false);
+const savingDecision = ref(false);
+let pendingDecisionWrites = 0;
+// 审核保存和导出必须排队。采纳还没写进草稿时如果立刻导出，会拿旧 revision 去建版本，结果不是冲突失败就是快照仍是旧内容。
+let draftWriteChain = Promise.resolve();
+
+function enqueueDraftWrite<T>(task: () => Promise<T>): Promise<T> {
+  const run = draftWriteChain.then(task, task);
+  draftWriteChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 const resumes = ref<ResumeRecord[]>([]);
 const resumeId = ref("");
 const draft = ref<DraftRecord | null>(null);
@@ -430,28 +443,37 @@ async function confirmRetailor() {
   await startTailor();
 }
 
-async function persistDecisions(decisions: Record<string, Decision>) {
+async function persistDecisions(update: (current: Record<string, Decision>) => Record<string, Decision>) {
   if (!job.value || !draft.value) return;
+  pendingDecisionWrites += 1;
+  savingDecision.value = true;
   try {
-    draft.value = await api<DraftRecord>(`/api/jobs/${job.value.id}/draft`, {
-      method: "PATCH",
-      body: JSON.stringify({
-        revision: draft.value.revision,
-        decisions: JSON.parse(JSON.stringify(decisions)),
-      }),
+    await enqueueDraftWrite(async () => {
+      if (!job.value || !draft.value) return;
+      const decisions = update(draft.value.decisions);
+      draft.value = await api<DraftRecord>(`/api/jobs/${job.value.id}/draft`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          revision: draft.value.revision,
+          decisions: JSON.parse(JSON.stringify(decisions)),
+        }),
+      });
+      snapshot.value = null;
+      await load();
+      emit("changed");
     });
-    snapshot.value = null;
-    await load();
-    emit("changed");
   } catch (err) {
     hint.value = err instanceof Error ? err.message : "保存失败";
     throw err;
+  } finally {
+    pendingDecisionWrites -= 1;
+    if (pendingDecisionWrites === 0) savingDecision.value = false;
   }
 }
 
 async function setDecision(id: string, decision: Decision) {
   if (!draft.value) return;
-  await persistDecisions({ ...draft.value.decisions, [id]: decision });
+  await persistDecisions((current) => ({ ...current, [id]: decision }));
 }
 
 function beginEdit(item: StoredSuggestion) {
@@ -484,6 +506,8 @@ async function exportJob() {
   exporting.value = true;
   hint.value = "";
   try {
+    await draftWriteChain;
+    if (!job.value || !draft.value) return;
     const preview = applyDecisions(draft.value.base, draft.value.suggestions, draft.value.decisions);
     const hits = findResumePlaceholders(preview);
     if (hits.length > 0) {
