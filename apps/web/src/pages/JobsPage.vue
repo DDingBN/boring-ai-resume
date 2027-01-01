@@ -278,6 +278,7 @@ async function save() {
   }
   saving.value = true;
   saveHint.value = "";
+  const pathWhenSaving = route.fullPath;
   try {
     const result = await api<JobSaveResult>("/api/jobs", {
       method: "POST",
@@ -305,7 +306,10 @@ async function save() {
     }
     showForm.value = false;
     await load();
-    await router.push(`/jobs/${result.job.id}`);
+    // 保存期间如果用户已经点去别的页面，就不要再把路由推回新岗位详情。
+    if (route.fullPath === pathWhenSaving) {
+      await router.push(`/jobs/${result.job.id}`);
+    }
   } catch (err) {
     saveHint.value = err instanceof Error ? err.message : "保存失败";
   } finally {

@@ -8,7 +8,7 @@
 |---|---|
 | 阶段 | M4 开发与独立审查完成，待 Grok Bot 里程碑验收。未合并 main |
 | 当前任务 | T017–T019 已完成开发与复查。下一步是里程碑验收和真实联调 |
-| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（184）、`pnpm build`、`pnpm test:e2e`（34，`workers: 1`）通过。PR #7 在 `9b45100` 的 GitHub Actions `CI / check` 通过。真实 BOSS / Notion / Chrome 插件未联调 |
+| 最近一次验证 | Node 22 下 `pnpm typecheck`、`pnpm test`（184）、`pnpm build`、`pnpm test:e2e`（34，`workers: 1`）通过。PR #7 在 `9b45100` 的远程 CI 通过；随后文档提交的 CI 因 375px 岗位保存竞态失败，已让保存完成后再切回列表。真实 BOSS / Notion / Chrome 插件未联调 |
 | 下一个能体验的结果 | 在 BOSS 职位页打开插件收藏岗位；确认投递后按公司名核对 Notion 候选，失败可重试 |
 | 依赖与阻塞 | 无真实 DeepSeek / Cloudflare / Notion 凭据。本地默认 `MODEL_MODE=mock`、`NOTION_MODE=mock`。真实看板字段映射待 M5 用真实库核对 |
 

@@ -81,6 +81,8 @@ test("mobile job dialog and list stay usable at 375px", async ({ page }) => {
   await page.getByTestId("job-title").fill("Vue 前端");
   await page.getByTestId("job-jd").fill("负责 Vue3 页面开发，了解 SSE。");
   await page.getByTestId("save-job").click();
+  // 保存完成后才会进入详情。如果这时立刻点岗位库，晚到的跳转会把列表重新顶回详情。
+  await expect(page.getByTestId("job-detail")).toBeVisible();
   await page.getByRole("link", { name: "岗位库" }).click();
   await expect(page.getByTestId("job-list")).toBeVisible();
   await expect(page.getByTestId("job-list")).toContainText("示例科技");
